@@ -1,10 +1,14 @@
 name: Build figures
 
-# On a pull request: build every figure, fail if any figure breaks, attach the
-# rendered output as a downloadable artifact, and post the changed figures as
-# images in a PR comment (scripts/pr_previews.sh).
-# On master: also publish build/ to GitHub Pages, so figures are served at
-# https://andrewmasker.com/technical-media/<path>/<name>.svg
+# Builds every figure and commits the renders (.pdf, .svg, .png) next to each
+# .tex file, so the repo always holds up-to-date renders:
+# - On a pull request from a branch in this repo: commits them to the PR branch,
+#   where they show up in the PR's file diff, and land on master when it merges.
+# - On master: commits any renders that are still missing or out of date, then
+#   publishes everything to GitHub Pages at
+#   https://andrewmasker.com/technical-media/<path>/<name>.svg
+# Builds are reproducible, so an unchanged figure never makes a new commit.
+# Pushes made with the workflow's token don't start another run, so this can't loop.
 on:
   push:
     branches: [master]
@@ -21,8 +25,19 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # commit the renders
+    env:
+      # Can we push back? Yes for master and for PRs from this repo; not for forks.
+      CAN_PUSH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      # The branch to commit to: the PR's branch, or the branch that was pushed.
+      TARGET: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # On a PR, check out the branch itself rather than GitHub's merge
+          # commit, so the renders can be committed to it.
+          ref: ${{ env.CAN_PUSH == 'true' && env.TARGET || '' }}
 
       - name: Install TeX and poppler
         run: |
@@ -34,48 +49,35 @@ jobs:
       - name: Build
         run: scripts/build.sh
 
-      - name: Keep only the published files
-        if: always()
-        run: rm -rf build/.aux build/preview
+      - name: Commit renders
+        if: env.CAN_PUSH == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- '*.pdf' '*.svg' '*.png'
+          if git diff --cached --quiet; then
+            echo "Renders already up to date."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -q -m "Render figures"
+          # If someone pushed in the meantime, replay on top of their commit once.
+          git push origin "HEAD:$TARGET" || {
+            git pull --rebase origin "$TARGET" && git push origin "HEAD:$TARGET"
+          }
 
-      - name: Upload rendered figures for review
+      - name: Upload renders for review
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: figures
-          path: build/
+          path: build/site/
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/
-
-  preview:
-    # Only for branches in this repo: a fork's PR gets a read-only token.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write        # push PNGs to the `previews` branch
-      pull-requests: write   # post the comment
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0     # to diff the PR against its base
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: figures
-          path: build/
-
-      - name: Post figure previews
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/pr_previews.sh
+          path: build/site/
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'

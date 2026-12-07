@@ -2,8 +2,9 @@
 A place with my technical media, like figures and some presentations.
 
 Figures are written in [TikZ](https://tikz.dev/) and share one style, so everything
-across projects looks like it belongs together. CI builds every figure to PDF, SVG and
-PNG and publishes them with GitHub Pages.
+across projects looks like it belongs together. Each figure's renders (PDF, SVG, PNG)
+sit right next to its `.tex`, and CI keeps them up to date and publishes them with
+GitHub Pages.
 
 ## Layout
 
@@ -14,7 +15,8 @@ style/
 <project>/
   <use>/                where the media is for, e.g. website/, talk/, paper/
     <figure>.tex        one figure per file, \documentclass[tikz]{standalone}
-scripts/build.sh        builds everything into build/
+    <figure>.pdf/.svg/.png   its renders, kept up to date by CI
+scripts/build.sh        builds figures (renders next to the .tex)
 latexmkrc               live preview for one figure
 ```
 
@@ -36,8 +38,12 @@ scripts/build.sh                                # every figure
 scripts/build.sh kwm/website/predict_step.tex   # one figure
 ```
 
-Output mirrors the source layout: `build/kwm/website/predict_step.{pdf,svg,png}`.
-Multi-page documents (slides) only get a PDF.
+The renders are written next to the source: `kwm/website/predict_step.tex` gives
+`kwm/website/predict_step.{pdf,svg,png}`. Multi-page documents (slides) only get a PDF.
+LaTeX's working files go to `build/` (gitignored).
+
+Builds are reproducible: the PDF has no build date or random ID, so rebuilding an
+unchanged figure produces identical files and git shows no change.
 
 ### Live preview while editing
 
@@ -87,7 +93,7 @@ are set once in `style/technical-media.sty`.
 
 ## Using figures on the website
 
-After a merge to `master`, CI publishes `build/` to GitHub Pages:
+After a merge to `master`, CI publishes every render to GitHub Pages:
 
 ```
 https://andrewmasker.com/technical-media/kwm/website/predict_step.svg
@@ -96,8 +102,14 @@ https://andrewmasker.com/technical-media/kwm/website/predict_step.svg
 `https://andrewmasker.com/technical-media/` shows an index of every figure.
 Pages has to be enabled once: **Settings → Pages → Source: GitHub Actions**.
 
-On a pull request, CI builds everything and posts a comment on the PR with an image
-of each changed figure (every figure, if the shared style or the build changed). The
-comment is edited on each push, so it always shows the latest render. The images live
-on the `previews` branch, which only CI writes to and which is safe to delete. The
-full output (PDF, SVG, PNG) is also attached as the `figures` artifact on the run.
+## What CI does
+
+On every pull request from a branch in this repo, and on every push to `master`, CI
+builds all figures and commits any renders that changed ("Render figures", by
+`github-actions[bot]`). On a PR, the commit goes to the PR's branch, so the new images
+show up in the PR's **Files changed** tab, where GitHub shows image diffs (side by
+side, swipe, onion skin). They reach `master` when the PR merges.
+
+You don't have to build or commit renders yourself, but you can; identical renders
+make no new commit. Because CI may add a commit to your PR branch, run `git pull`
+before pushing more changes to it.
