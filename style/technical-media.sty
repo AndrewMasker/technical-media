@@ -1,0 +1,59 @@
+% technical-media.sty: the shared look for every figure in this repo.
+%
+% Load it from any figure with \usepackage{technical-media}. scripts/build.sh and
+% latexmkrc put style/ on TeX's search path, so no relative path is needed.
+%
+% Colors are semantic: pick a node style by what the thing IS (a state, an action,
+% a model, ...), never by the color you want. Re-theming every figure in every
+% project is then a one-line change here.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{technical-media}[2026/12/07 Shared figure style]
+
+\RequirePackage{amsmath,amssymb,bm}
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+
+% ---------------------------------------------------------------------------
+% Palette: an outline color and a lighter fill for each role
+% ---------------------------------------------------------------------------
+\definecolor{tm-state}{HTML}{B4C7DC}      \definecolor{tm-state-fill}{HTML}{DEE6F0}   % beliefs / latent states
+\definecolor{tm-action}{HTML}{F4A6A6}     \definecolor{tm-action-fill}{HTML}{FBDADA}  % actions / controls
+\definecolor{tm-model}{HTML}{A9D18E}      \definecolor{tm-model-fill}{HTML}{DDE9CF}   % learned models / networks
+\definecolor{tm-obs}{HTML}{F5C98F}        \definecolor{tm-obs-fill}{HTML}{FCEBD3}     % observations / sensor data
+\definecolor{tm-loss}{HTML}{C8B4DE}       \definecolor{tm-loss-fill}{HTML}{ECE4F4}    % losses / objectives
+\definecolor{tm-neutral}{HTML}{C4C4C4}    \definecolor{tm-neutral-fill}{HTML}{EFEFEF} % anything else
+\definecolor{tm-ink}{HTML}{222222}                                                    % arrows and text
+
+% ---------------------------------------------------------------------------
+% Sizes: change these, not individual figures
+% ---------------------------------------------------------------------------
+\newcommand{\tmOutline}{2pt}        % node outline width
+\newcommand{\tmArrow}{1.2pt}        % arrow line width
+\newcommand{\tmBend}{6pt}           % radius of bends in arrows
+\newcommand{\tmGap}{12mm}           % default spacing between nodes
+
+\tikzset{
+  % Every node holds the same invisible strut, so all labels have the same
+  % height and depth: a hat or subscript never changes a bubble's size, and
+  % baselines line up across a row.
+  tm/label box/.style={text height=1.9ex, text depth=0.6ex},
+  % -- variables (pill shapes) --
+  tm/var/.style   ={tm/label box, line width=\tmOutline, rounded corners=9pt,
+                    minimum height=8mm, minimum width=10mm, inner xsep=7pt},
+  tm/state/.style ={tm/var, draw=tm-state,   fill=tm-state-fill},
+  tm/action/.style={tm/var, draw=tm-action,  fill=tm-action-fill},
+  tm/obs/.style   ={tm/var, draw=tm-obs,     fill=tm-obs-fill},
+  tm/loss/.style  ={tm/var, draw=tm-loss,    fill=tm-loss-fill},
+  tm/other/.style ={tm/var, draw=tm-neutral, fill=tm-neutral-fill},
+  % -- models (squares) --
+  tm/model/.style ={tm/label box, line width=\tmOutline, rounded corners=2pt,
+                    draw=tm-model, fill=tm-model-fill, minimum size=13mm, font=\Large},
+  % -- arrows --
+  tm/line/.style  ={draw=tm-ink, line width=\tmArrow, rounded corners=\tmBend},
+  tm/flow/.style  ={tm/line, -{Stealth[length=2.6mm,width=2.2mm]}},   % main data flow
+  tm/aux/.style   ={tm/flow, dashed},                                  % training-only / feedback paths
+  % -- text annotations next to arrows or nodes --
+  tm/note/.style  ={font=\small, text=tm-ink!75, inner sep=2pt},
+  % default spacing for positioning (left=of X, below=of X, ...)
+  node distance=\tmGap,
+}

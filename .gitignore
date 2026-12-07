@@ -1,0 +1,18 @@
+# Everything scripts/build.sh and latexmk produce
+build/
+
+# LaTeX byproducts, in case something is compiled outside the build script
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.out
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# Editors and OS
+.DS_Store
+*~
