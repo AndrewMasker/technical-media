@@ -1,0 +1,65 @@
+name: Build figures
+
+# On a pull request: build every figure, fail if any figure breaks, and attach the
+# rendered output as a downloadable artifact for review.
+# On master: also publish build/ to GitHub Pages, so figures are served at
+# https://andrewmasker.com/technical-media/<path>/<name>.svg
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # never cut off a Pages deploy
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install TeX and poppler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-pictures texlive-fonts-recommended poppler-utils
+
+      - name: Build
+        run: scripts/build.sh
+
+      - name: Keep only the published files
+        if: always()
+        run: rm -rf build/.aux build/preview
+
+      - name: Upload rendered figures for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: figures
+          path: build/
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

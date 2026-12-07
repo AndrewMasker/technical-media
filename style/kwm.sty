@@ -1,0 +1,26 @@
+% kwm.sty: K-WM notation, so every K-WM figure writes symbols the same way.
+%
+% Matches the notation tables in the K-WM repo (docs/method_overview.md):
+% bold capitals are token sets, a hat marks P's prediction before the observation,
+% and models are calligraphic. Change a macro here to restyle a symbol everywhere.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{kwm}[2026/12/07 K-WM figure notation]
+
+\RequirePackage{technical-media}
+
+% States and tokens
+\newcommand{\K}{\mathbf{K}}              % knowledge state
+\newcommand{\Khat}{\hat{\mathbf{K}}}     % P's predicted knowledge state
+\newcommand{\Dk}{\boldsymbol{\Delta}}    % C's correction
+\newcommand{\Ob}{\mathbf{O}}             % observation tokens
+\newcommand{\Zobs}{\mathbf{Z}^{\mathrm{obs}}}
+\newcommand{\Zglob}{\mathbf{Z}^{\mathrm{glob}}}
+\newcommand{\act}{\mathbf{a}}            % action
+
+% Models
+\newcommand{\Pm}{\mathcal{P}}            % prediction model
+\newcommand{\Cm}{\mathcal{C}}            % correction model
+\newcommand{\Rm}{\mathcal{R}}            % perception readout
+\newcommand{\Dm}{\mathcal{D}}            % visual decoder (kwm_patch)
+\newcommand{\Em}{\mathcal{E}}            % target encoder (kwm_lp)
+\newcommand{\Hm}{\mathcal{H}}            % observation head (kwm_lp)
