@@ -26,6 +26,9 @@ built to PDF/SVG/PNG next to each source file and served on GitHub Pages for his
   renders never create a commit. CI may push a "Render figures" commit to your PR
   branch: pull before pushing more. Never edit a render by hand. `build/` holds only
   LaTeX working files and is gitignored.
+- **Never write `[skip ci]` (or `[ci skip]`) in your own commit messages**, even when
+  describing CI. GitHub then skips the run for that push, so nothing gets built or
+  checked. Only CI's own "Render figures" commits carry it.
 
 ## Conventions
 
