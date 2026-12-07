@@ -1,7 +1,8 @@
 name: Build figures
 
-# On a pull request: build every figure, fail if any figure breaks, and attach the
-# rendered output as a downloadable artifact for review.
+# On a pull request: build every figure, fail if any figure breaks, attach the
+# rendered output as a downloadable artifact, and post the changed figures as
+# images in a PR comment (scripts/pr_previews.sh).
 # On master: also publish build/ to GitHub Pages, so figures are served at
 # https://andrewmasker.com/technical-media/<path>/<name>.svg
 on:
@@ -50,6 +51,32 @@ jobs:
         with:
           path: build/
 
+  preview:
+    # Only for branches in this repo: a fork's PR gets a read-only token.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # push PNGs to the `previews` branch
+      pull-requests: write   # post the comment
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # to diff the PR against its base
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: figures
+          path: build/
+
+      - name: Post figure previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/pr_previews.sh
+
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     needs: build
@@ -63,3 +90,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Summary
+        run: |
+          echo "### Published" >> "$GITHUB_STEP_SUMMARY"
+          echo "All figures: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"

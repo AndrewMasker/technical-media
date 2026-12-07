@@ -57,4 +57,6 @@ Needs `latexmk`, pdflatex (`texlive-latex-extra`, `texlive-pictures`) and
 **Look at the rendered PNG** (`build/<path>/<name>.png`) of every figure you touch
 before opening a PR: check alignment, overlaps, clipped labels and arrowheads. A
 figure that compiles is not necessarily right. In the PR description, say which
-figures changed and what to look at.
+figures changed and what to look at. After pushing, CI posts the renders as a comment
+on the PR (`scripts/pr_previews.sh`); check that they match what you saw locally.
+Never commit to the `previews` branch yourself; only CI writes there.

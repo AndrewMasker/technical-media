@@ -96,5 +96,8 @@ https://andrewmasker.com/technical-media/kwm/website/predict_step.svg
 `https://andrewmasker.com/technical-media/` shows an index of every figure.
 Pages has to be enabled once: **Settings → Pages → Source: GitHub Actions**.
 
-On a pull request, CI builds everything and attaches the renders as the `figures`
-artifact on the workflow run, so changes can be reviewed before merging.
+On a pull request, CI builds everything and posts a comment on the PR with an image
+of each changed figure (every figure, if the shared style or the build changed). The
+comment is edited on each push, so it always shows the latest render. The images live
+on the `previews` branch, which only CI writes to and which is safe to delete. The
+full output (PDF, SVG, PNG) is also attached as the `figures` artifact on the run.
