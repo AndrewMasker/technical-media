@@ -8,7 +8,7 @@ name: Build figures
 #   publishes everything to GitHub Pages at
 #   https://andrewmasker.com/technical-media/<path>/<name>.svg
 # Builds are reproducible, so an unchanged figure never makes a new commit.
-# Pushes made with the workflow's token don't start another run, so this can't loop.
+# CI's own commits are marked [skip ci], so they don't start another run.
 on:
   push:
     branches: [master]
@@ -60,7 +60,9 @@ jobs:
             exit 0
           fi
           git diff --cached --stat
-          git commit -q -m "Render figures"
+          # [skip ci]: GitHub would otherwise start a run for this commit that
+          # waits for approval, leaving an "action required" check on the PR.
+          git commit -q -m "Render figures [skip ci]"
           # If someone pushed in the meantime, replay on top of their commit once.
           git push origin "HEAD:$TARGET" || {
             git pull --rebase origin "$TARGET" && git push origin "HEAD:$TARGET"

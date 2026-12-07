@@ -105,7 +105,7 @@ Pages has to be enabled once: **Settings → Pages → Source: GitHub Actions**.
 ## What CI does
 
 On every pull request from a branch in this repo, and on every push to `master`, CI
-builds all figures and commits any renders that changed ("Render figures", by
+builds all figures and commits any renders that changed ("Render figures [skip ci]", by
 `github-actions[bot]`). On a PR, the commit goes to the PR's branch, so the new images
 show up in the PR's **Files changed** tab, where GitHub shows image diffs (side by
 side, swipe, onion skin). They reach `master` when the PR merges.
