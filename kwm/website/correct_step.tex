@@ -78,7 +78,7 @@
   \draw[tm/line] (gadd) -| (tbend) -- (tjoin);
   \draw[tm/flow] (tjoin) -- (T);
   \draw[tm/flow] (T)   -- (out);
-  \node[tm/note, below=1mm of out, align=center] {K rows,\\zero-init};
+  \node[tm/note, below=1mm of out, align=center] {$\nK$ rows,\\zero-init};
 
   % residual correction onto K-hat, then normalize
   \draw[tm/flow] (out) -- (D);
