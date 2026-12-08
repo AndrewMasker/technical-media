@@ -35,11 +35,11 @@ sudo apt install latexmk texlive-latex-extra texlive-pictures poppler-utils
 
 ```bash
 scripts/build.sh                                # every figure
-scripts/build.sh kwm/website/predict_step.tex   # one figure
+scripts/build.sh kwm/website/planning_rollout.tex   # one figure
 ```
 
-The renders are written next to the source: `kwm/website/predict_step.tex` gives
-`kwm/website/predict_step.{pdf,svg,png}`. Multi-page documents (slides) only get a PDF.
+The renders are written next to the source: `kwm/website/planning_rollout.tex` gives
+`kwm/website/planning_rollout.{pdf,svg,png}`. Multi-page documents (slides) only get a PDF.
 LaTeX's working files go to `build/` (gitignored).
 
 Builds are reproducible: the PDF has no build date or random ID, so rebuilding an
@@ -50,7 +50,7 @@ unchanged figure produces identical files and git shows no change.
 From the repo root:
 
 ```bash
-latexmk -pvc kwm/website/predict_step.tex
+latexmk -pvc kwm/website/planning_rollout.tex
 ```
 
 This recompiles on every save into `build/preview/`. Open the PDF there in a viewer
@@ -96,7 +96,7 @@ are set once in `style/technical-media.sty`.
 After a merge to `master`, CI publishes every render to GitHub Pages:
 
 ```
-https://andrewmasker.com/technical-media/kwm/website/predict_step.svg
+https://andrewmasker.com/technical-media/kwm/website/planning_rollout.svg
 ```
 
 `https://andrewmasker.com/technical-media/` shows an index of every figure.

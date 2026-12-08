@@ -1,19 +1,41 @@
-% K-WM predict step: P rolls the knowledge state forward from an action,
-% with no observation.
+% K-WM planning rollout: P composed with itself over a horizon of H steps.
+% P starts from K_t and is applied to its own output, taking one candidate action
+% per step from below, with no observations; the final imagined state is scored
+% to rate the action sequence (against what depends on the variant).
 \documentclass[tikz,border=4pt]{standalone}
 \usepackage{kwm}
 
 \begin{document}
 \begin{tikzpicture}
-  \node[tm/model]                             (P)  {$\Pm$};
-  \node[tm/state,  left=of P, yshift= 5mm]    (K)  {$\K_t$};
-  \node[tm/action, left=of P, yshift=-5mm]    (a)  {$\act_t$};
-  \node[tm/state,  right=of P]                (Kh) {$\Khat_{t+1}$};
+  \node[tm/state]                (K)   {$\K_t$};
+  \node[tm/model,  right=of K]   (P1)  {$\Pm$};
+  \node[tm/state,  right=of P1]  (Kh1) {$\Khat_{t+1}$};
+  \node[tm/model,  right=of Kh1] (P2)  {$\Pm$};
+  \node[tm/state,  right=of P2]  (Kh2) {$\Khat_{t+2}$};
+  \node[tm/model,  right=of Kh2] (PH)  {$\Pm$};
+  \node[tm/state,  right=of PH]  (KhH) {$\Khat_{t+\hor}$};
+  \node[tm/loss,   right=of KhH] (J)   {cost};
 
-  % K_t and a_t merge just before P, so only one arrowhead enters it
-  \coordinate (merge) at ([xshift=-5mm]P.west);
-  \draw[tm/flow] (K) -| (merge) -- (P.west);
-  \draw[tm/line] (a) -| (merge) -- (P.west);
-  \draw[tm/flow] (P) -- (Kh);
+  % one candidate action per step, into the bottom of each P
+  \node[tm/action, below=of P1]  (a1)  {$\act_t$};
+  \node[tm/action, below=of P2]  (a2)  {$\act_{t+1}$};
+  \node[tm/action, below=of PH]  (aH)  {$\act_{t+\hor-1}$};
+
+  % the skipped steps fit in one normal gap: a stub, three dots on the line,
+  % then the arrow on into P
+  \draw[tm/line] (Kh2.east) -- ($(Kh2.east)!0.2!(PH.west)$);
+  \foreach \f in {0.33, 0.45, 0.57}
+    \fill[tm/dot] ($(Kh2.east)!\f!(PH.west)$) circle;
+  \draw[tm/flow] ($(Kh2.east)!0.68!(PH.west)$) -- (PH.west);
+
+  \draw[tm/flow] (K)    -- (P1);
+  \draw[tm/flow] (P1)   -- (Kh1);
+  \draw[tm/flow] (Kh1)  -- (P2);
+  \draw[tm/flow] (P2)   -- (Kh2);
+  \draw[tm/flow] (PH)   -- (KhH);
+  \draw[tm/flow] (KhH)  -- (J);
+  \draw[tm/flow] (a1)   -- (P1);
+  \draw[tm/flow] (a2)   -- (P2);
+  \draw[tm/flow] (aH)   -- (PH);
 \end{tikzpicture}
 \end{document}
