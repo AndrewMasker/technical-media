@@ -15,8 +15,13 @@
 \newcommand{\Ob}{\mathbf{O}}             % observation tokens
 \newcommand{\Zobs}{\mathbf{Z}^{\mathrm{obs}}}
 \newcommand{\Zglob}{\mathbf{Z}^{\mathrm{glob}}}
+\newcommand{\Qglob}{\mathbf{Q}^{\mathrm{glob}}} % R's learned global queries (x_q_glob)
+\newcommand{\Eglob}{\mathbf{E}^{\mathrm{glob}}} % C's per-slot embeddings for Z^glob (glob_emb)
 \newcommand{\act}{\mathbf{a}}            % action
 \newcommand{\hor}{H}                    % planning horizon (steps P rolls forward)
+
+% Token widths (config names in kwm_core/config.py)
+\newcommand{\dK}{d_K}                    % knowledge (and perception) token width
 
 % Models
 \newcommand{\Pm}{\mathcal{P}}            % prediction model

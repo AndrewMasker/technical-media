@@ -21,6 +21,8 @@
 \definecolor{tm-model}{HTML}{A9D18E}      \definecolor{tm-model-fill}{HTML}{DDE9CF}   % learned models / networks
 \definecolor{tm-obs}{HTML}{F5C98F}        \definecolor{tm-obs-fill}{HTML}{FCEBD3}     % observations / sensor data
 \definecolor{tm-loss}{HTML}{C8B4DE}       \definecolor{tm-loss-fill}{HTML}{ECE4F4}    % losses / objectives
+\definecolor{tm-layer}{HTML}{86C8CE}      \definecolor{tm-layer-fill}{HTML}{D7EEF0}  % learned layers and parameters inside a model
+\definecolor{tm-fixed}{HTML}{E2CC6A}      \definecolor{tm-fixed-fill}{HTML}{F8F1D2}  % parameter-free layers inside a model
 \definecolor{tm-neutral}{HTML}{C4C4C4}    \definecolor{tm-neutral-fill}{HTML}{EFEFEF} % anything else
 \definecolor{tm-ink}{HTML}{222222}                                                    % arrows and text
 
@@ -31,6 +33,8 @@
 \newcommand{\tmArrow}{1.2pt}        % arrow line width
 \newcommand{\tmBend}{6pt}           % radius of bends in arrows
 \newcommand{\tmGap}{12mm}           % default spacing between nodes
+\newcommand{\tmLayer}{8mm}          % height of a layer block (and its ports' long edge)
+\newcommand{\tmPort}{5.5mm}         % a port's short edge
 \newcommand{\tmModel}{13mm}         % side of a model square
 \newcommand{\tmModelCap}{3.25ex}   % model label height (centers the letter; tuned for font=\huge, retune if that changes)
 
@@ -53,6 +57,34 @@
   tm/model/.style ={text height=\tmModelCap, text depth=0pt, line width=\tmOutline,
                     rounded corners=2pt, draw=tm-model, fill=tm-model-fill,
                     minimum size=\tmModel, font=\huge},
+  % -- architecture diagrams: what's inside a model --
+  % a network layer with learned parameters (Linear, attention, transformer, ...)
+  tm/layer/.style ={tm/label box, line width=\tmOutline, rounded corners=2pt,
+                    draw=tm-layer, fill=tm-layer-fill, minimum height=\tmLayer, inner xsep=6pt},
+  % a parameter-free layer (a norm without affine, softmax, ...)
+  tm/fixed/.style ={tm/layer, draw=tm-fixed, fill=tm-fixed-fill},
+  % a labeled input of a layer, touching it (Q / K / V). Only a label for where an
+  % input goes, not a variable or parameter, so it takes the neutral colors of
+  % tm/other. Its long edge is the layer's height; place it with anchor= at the
+  % layer's edge:
+  %   tm/port side  on the layer's left or right (full height, narrow)
+  %   tm/port below on its top or bottom (layer-height wide, short)
+  tm/port/.style  ={tm/label box, line width=\tmOutline, rounded corners=1pt,
+                    draw=tm-neutral, fill=tm-neutral-fill, inner sep=0pt},
+  tm/port side/.style ={tm/port, minimum height=\tmLayer, minimum width=\tmPort},
+  tm/port below/.style={tm/port, minimum width=\tmLayer, minimum height=\tmPort},
+  % a layer's width change, over its top-left corner (an annotation like tm/note):
+  %   \node[tm/dim] at (X.north west) {$2d_K \to d_K$};
+  tm/dim/.style   ={tm/note, anchor=south west, inner sep=1pt},
+  % learned parameters that enter like an input (queries, embeddings)
+  tm/param/.style ={tm/var, draw=tm-layer, fill=tm-layer-fill},
+  % an elementwise operation (add, concatenate): a small circle with a symbol
+  tm/op/.style    ={circle, draw=tm-ink, line width=\tmArrow, fill=white, inner sep=0pt,
+                    minimum size=6mm, font=\small},
+  % a dashed outline grouping the layers of one model or block; put it on the
+  % background layer and size it with fit=(...)
+  tm/group/.style ={draw=tm-model, line width=\tmArrow, dashed, rounded corners=4pt,
+                    inner sep=3mm},
   % -- arrows --
   tm/line/.style  ={draw=tm-ink, line width=\tmArrow, rounded corners=\tmBend},
   tm/flow/.style  ={tm/line, -{Stealth[length=2.6mm,width=2.2mm]}},   % main data flow
