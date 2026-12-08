@@ -48,6 +48,15 @@ built to PDF/SVG/PNG next to each source file and served on GitHub Pages for his
   calligraphic for models). Add new symbols to `style/kwm.sty`, not inline.
 - Place nodes relative to each other (`left=of P`, `below=of K`) with the default
   `node distance`, not absolute coordinates, so spacing stays consistent.
+- **Round every junction.** Wherever a line turns a corner, splits or merges, it
+  bends with a rounded corner; never draw a sharp T-junction or a junction dot.
+  `tm/line` and `tm/flow` already round corners within one path, so:
+  - *Split:* draw each branch as its own path from the shared source, running along
+    the shared part and turning off it, e.g. `(A) -| (bend) -| (B)` and
+    `(A) -| (bend) -| (C)`.
+  - *Merge into one input:* end each branch with `tm/line` at a join point just past
+    its bend, then continue with a single `tm/flow`, so only one arrowhead enters
+    (see `kwm/website/filter_loop.tex` and `correct_step.tex`).
 - New project: add `<project>/` and, if it has notation of its own,
   `style/<project>.sty` that `\RequirePackage{technical-media}`. Add it to the project
   list in README.md.
