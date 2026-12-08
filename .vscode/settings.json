@@ -1,0 +1,18 @@
+{
+  "latex-workshop.latex.outDir": "%WORKSPACE_FOLDER%/build/preview",
+  "latex-workshop.latex.recipes": [
+    { "name": "technical-media", "tools": ["tm-latexmk"] }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "tm-latexmk",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-pdf",
+        "-e", "$ENV{TEXINPUTS}='%WORKSPACE_FOLDER%/style//:'.($ENV{TEXINPUTS}//'')",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    }
+  ]
+}
