@@ -1,12 +1,32 @@
 % K-WM filter loop: one full predict-correct step.
-% Starting skeleton: the preamble and styles are set up, the drawing is yours.
+% General structure only (no kwm_patch / kwm_lp distinctions): P predicts the
+% next knowledge state from K_t and a_t, then C corrects it with O_{t+1}.
 \documentclass[tikz,border=4pt]{standalone}
 \usepackage{kwm}
 
 \begin{document}
 \begin{tikzpicture}
-  % Nodes:  \node[tm/state] (K) {$\K_t$};   tm/action, tm/obs, tm/model, tm/loss
-  % Arrows: \draw[tm/flow] (K) -- (P);       tm/line (no head), tm/aux (dashed)
-  \node[tm/state] (K) {$\K_t$};
+  % Predict
+  \node[tm/model]                             (P)  {$\Pm$};
+  \node[tm/state,  left=of P, yshift= 5mm]    (K)  {$\K_t$};
+  \node[tm/action, left=of P, yshift=-5mm]    (a)  {$\act_t$};
+  \node[tm/state,  right=of P]                (Kh) {$\Khat_{t+1}$};
+
+  % Correct
+  \node[tm/model,  right=of Kh]               (C)  {$\Cm$};
+  \node[tm/obs,    below=of C]                (O)  {$\Ob_{t+1}$};
+  \node[tm/state,  right=of C]                (K1) {$\K_{t+1}$};
+
+  % K_t and a_t join just before P and a single arrow carries on into it.
+  % The branches stop at (join), past the bend, so neither runs through the head.
+  \coordinate (merge) at ([xshift=-7mm]P.west);
+  \coordinate (join)  at ([xshift=-4mm]P.west);
+  \draw[tm/line] (K) -| (merge) -- (join);
+  \draw[tm/line] (a) -| (merge) -- (join);
+  \draw[tm/flow] (join) -- (P.west);
+  \draw[tm/flow] (P)  -- (Kh);
+  \draw[tm/flow] (Kh) -- (C);
+  \draw[tm/flow] (O)  -- (C);
+  \draw[tm/flow] (C)  -- (K1);
 \end{tikzpicture}
 \end{document}

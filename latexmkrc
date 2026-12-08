@@ -1,7 +1,7 @@
 # latexmk settings for working on a single figure with live preview.
 #
 # Run from the repo root:
-#   latexmk -pvc kwm/website/predict_step.tex
+#   latexmk -pvc kwm/website/planning_rollout.tex
 # latexmk recompiles every time you save, and your PDF viewer reloads it.
 # Output goes to build/preview/ (scripts/build.sh fills the rest of build/).
 

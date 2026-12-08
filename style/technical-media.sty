@@ -31,6 +31,8 @@
 \newcommand{\tmArrow}{1.2pt}        % arrow line width
 \newcommand{\tmBend}{6pt}           % radius of bends in arrows
 \newcommand{\tmGap}{12mm}           % default spacing between nodes
+\newcommand{\tmModel}{13mm}         % side of a model square
+\newcommand{\tmModelCap}{3.25ex}   % model label height (centers the letter; tuned for font=\huge, retune if that changes)
 
 \tikzset{
   % Every node holds the same invisible strut, so all labels have the same
@@ -46,12 +48,18 @@
   tm/loss/.style  ={tm/var, draw=tm-loss,    fill=tm-loss-fill},
   tm/other/.style ={tm/var, draw=tm-neutral, fill=tm-neutral-fill},
   % -- models (squares) --
-  tm/model/.style ={tm/label box, line width=\tmOutline, rounded corners=2pt,
-                    draw=tm-model, fill=tm-model-fill, minimum size=13mm, font=\Large},
+  % Models hold a single calligraphic capital. A fixed label height and no depth
+  % center that letter in the square (the shared label box would sit it high).
+  tm/model/.style ={text height=\tmModelCap, text depth=0pt, line width=\tmOutline,
+                    rounded corners=2pt, draw=tm-model, fill=tm-model-fill,
+                    minimum size=\tmModel, font=\huge},
   % -- arrows --
   tm/line/.style  ={draw=tm-ink, line width=\tmArrow, rounded corners=\tmBend},
   tm/flow/.style  ={tm/line, -{Stealth[length=2.6mm,width=2.2mm]}},   % main data flow
   tm/aux/.style   ={tm/flow, dashed},                                  % training-only / feedback paths
+  % -- one dot of an ellipsis drawn on an arrow's line (skipped steps):
+  %    \fill[tm/dot] (point) circle;
+  tm/dot/.style   ={fill=tm-ink, radius=\tmArrow},
   % -- text annotations next to arrows or nodes --
   tm/note/.style  ={font=\small, text=tm-ink!75, inner sep=2pt},
   % default spacing for positioning (left=of X, below=of X, ...)

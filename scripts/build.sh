@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Build figures. The renders go next to their source:
 #
-#   kwm/website/predict_step.tex  ->  kwm/website/predict_step.{pdf,svg,png}
+#   kwm/website/planning_rollout.tex  ->  kwm/website/planning_rollout.{pdf,svg,png}
 #
 #   scripts/build.sh                                  # every figure in the repo
-#   scripts/build.sh kwm/website/predict_step.tex     # just these files
+#   scripts/build.sh kwm/website/planning_rollout.tex     # just these files
 #
 # Single-page figures get .pdf, .svg (for the web) and .png (for previews).
 # Multi-page documents such as slide decks only get the PDF.
