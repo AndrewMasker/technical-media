@@ -21,8 +21,11 @@ on:
 permissions:
   contents: read
 
+# PR events get a group of their own, keyed by PR number. A merged PR's `closed`
+# event carries github.ref = refs/heads/master, so keying on github.ref put the
+# cleanup run in master's group, where it cancelled the merge's build and deploy.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}   # never cut off a Pages deploy
 
 jobs:
@@ -35,7 +38,7 @@ jobs:
       # Where the renders go: `build` for master, `build-pr-<n>` for a PR from this
       # repo, nowhere for a PR from a fork or a manual run on another branch.
       RENDER_BRANCH: >-
-        ${{ github.ref == 'refs/heads/master' && 'build'
+        ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && 'build'
         || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && format('build-pr-{0}', github.event.number)
         || '' }}
       SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -82,13 +85,13 @@ jobs:
           echo "### Renders: [${RENDER_BRANCH}](${url})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/master'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/site/
 
   deploy:
-    if: github.ref == 'refs/heads/master'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     permissions:
