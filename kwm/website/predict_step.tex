@@ -21,7 +21,8 @@
   \coordinate (row) at ([yshift=7mm]emb.north);
   \node[tm/layer, anchor=south west] (T) at ([xshift=\tmGap]aadd.east |- row) {Transformer};
   \node[tm/layer, right=of T]   (out) {Linear};
-  \node[tm/op,    right=of out] (add) {$+$};
+  \node[tm/other, right=of out] (D)   {$\DkP_{t+1}$};
+  \node[tm/op,    right=of D]   (add) {$+$};
   \node[tm/fixed, right=of add] (nrm) {norm};
   \node[tm/state, right=of nrm] (Kh)  {$\Khat_{t+1}$};
 
@@ -53,7 +54,8 @@
   \node[tm/note, below=1mm of out, align=center] {$\nK$ rows,\\zero-init};
 
   % residual update onto K_t, then normalize
-  \draw[tm/flow] (out) -- (add);
+  \draw[tm/flow] (out) -- (D);
+  \draw[tm/flow] (D)   -- (add);
   \draw[tm/flow] (add) -- (nrm);
   \draw[tm/flow] (nrm) -- (Kh);
 
