@@ -21,8 +21,8 @@ built to PDF/SVG/PNG next to each source file and served on GitHub Pages for his
   options instead of guessing. Mechanical fixes (alignment, consistent styles, build
   breakage) are fine to just do.
 - **Renders live next to their `.tex`** (`<name>.pdf/.svg/.png`) and are committed.
-  CI rebuilds them and commits any that changed, on PR branches and on `master`, so
-  you may commit them or leave that to CI. Builds are reproducible, so identical
+  CI rebuilds them and commits any that changed to PR branches (never to `master`,
+  which is protected), so you may commit them or leave that to CI. Builds are reproducible, so identical
   renders never create a commit. CI may push a "Render figures" commit to your PR
   branch: pull before pushing more. Never edit a render by hand. `build/` holds only
   LaTeX working files and is gitignored.

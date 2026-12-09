@@ -104,11 +104,16 @@ Pages has to be enabled once: **Settings → Pages → Source: GitHub Actions**.
 
 ## What CI does
 
-On every pull request from a branch in this repo, and on every push to `master`, CI
-builds all figures and commits any renders that changed ("Render figures [skip ci]", by
-`github-actions[bot]`). On a PR, the commit goes to the PR's branch, so the new images
-show up in the PR's **Files changed** tab, where GitHub shows image diffs (side by
-side, swipe, onion skin). They reach `master` when the PR merges.
+On every pull request from a branch in this repo, CI builds all figures and commits
+any renders that changed to the PR's branch ("Render figures [skip ci]", by
+`github-actions[bot]`), so the new images show up in the PR's **Files changed** tab,
+where GitHub shows image diffs (side by side, swipe, onion skin). They reach `master`
+when the PR merges.
+
+On a push to `master`, CI builds everything and publishes it to Pages, but never
+commits: `master` is protected. Pages is deployed from the build itself, not from a
+branch, so it is always current. If a committed render is out of date, the run shows
+a warning; open a PR to commit the fresh one.
 
 You don't have to build or commit renders yourself, but you can; identical renders
 make no new commit. Because CI may add a commit to your PR branch, run `git pull`
