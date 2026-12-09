@@ -1,0 +1,44 @@
+% K-WM filter loop with the observation decoder D (kwm_patch): a copy of
+% filter_loop.tex where D decodes the corrected state K_{t+1} into a predicted
+% observation O-hat_{t+1}, and a reconstruction loss compares it with the real
+% O_{t+1}. Training-only paths (into the loss) are dashed.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  % Predict
+  \node[tm/model]                             (P)  {$\Pm$};
+  \node[tm/state,  left=of P, yshift= 5mm]    (K)  {$\K_t$};
+  \node[tm/action, left=of P, yshift=-5mm]    (a)  {$\act_t$};
+  \node[tm/state,  right=of P]                (Kh) {$\Khat_{t+1}$};
+
+  % Correct
+  \node[tm/model,  right=of Kh]               (C)  {$\Cm$};
+  \node[tm/obs,    below=of C]                (O)  {$\Ob_{t+1}$};
+  \node[tm/state,  right=of C]                (K1) {$\K_{t+1}$};
+
+  % Decode: O-hat comes out of the bottom of D, on O's row
+  \node[tm/model,  right=of K1]               (D)  {$\Dm$};
+  \node[tm/obs]                               (Oh) at (D |- O) {$\Obhat_{t+1}$};
+
+  % Reconstruction loss, between O and O-hat
+  \node[tm/loss]                              (L)  at ($(O)!0.5!(Oh)$) {$\Lrec$};
+
+  % K_t and a_t join just before P and a single arrow carries on into it.
+  % The branches stop at (join), past the bend, so neither runs through the head.
+  \coordinate (merge) at ([xshift=-7mm]P.west);
+  \coordinate (join)  at ([xshift=-4mm]P.west);
+  \draw[tm/line] (K) -| (merge) -- (join);
+  \draw[tm/line] (a) -| (merge) -- (join);
+  \draw[tm/flow] (join) -- (P.west);
+  \draw[tm/flow] (P)  -- (Kh);
+  \draw[tm/flow] (Kh) -- (C);
+  \draw[tm/flow] (O)  -- (C);
+  \draw[tm/flow] (C)  -- (K1);
+  \draw[tm/flow] (K1) -- (D);
+  \draw[tm/flow] (D)  -- (Oh);
+  \draw[tm/aux]  (Oh) -- (L);
+  \draw[tm/aux]  (O)  -- (L);
+\end{tikzpicture}
+\end{document}

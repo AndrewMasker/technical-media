@@ -15,6 +15,7 @@
 \newcommand{\DkP}{\Dk^{\Pm}}             % P's residual update, K-hat_{t+1} = norm(K_t + DkP_{t+1})
 \newcommand{\DkC}{\Dk^{\Cm}}             % C's correction, K_{t+1} = norm(K-hat_{t+1} + DkC_{t+1})
 \newcommand{\Ob}{\mathbf{O}}             % observation tokens
+\newcommand{\Obhat}{\hat{\mathbf{O}}}    % D's reconstruction of the observation from K
 \newcommand{\Zobs}{\mathbf{Z}^{\mathrm{obs}}}
 \newcommand{\Zglob}{\mathbf{Z}^{\mathrm{glob}}}
 \newcommand{\Qglob}{\mathbf{Q}^{\mathrm{glob}}} % R's learned global queries (x_q_glob)
@@ -28,6 +29,9 @@
 \newcommand{\nK}{n_K}                    % knowledge token number
 \newcommand{\nA}{n_A}                    % action token number (predictor.n_A)
 \newcommand{\da}{d_a}                    % width of one model-step action vector
+
+% Losses (names as in the K-WM repo's loss table)
+\newcommand{\Lrec}{L_{\mathrm{rec}}}     % D's reconstruction loss on O (L_rec_viz + L_prop in kwm_patch)
 
 % Models
 \newcommand{\Pm}{\mathcal{P}}            % prediction model
