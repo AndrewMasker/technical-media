@@ -21,7 +21,7 @@
   \node[tm/layer, right=of cat]  (pp)  {Linear};
   \node[tm/layer, right=of pp]   (T)   {Transformer};
   \node[tm/layer, right=of T]    (out) {Linear};
-  \node[tm/other, right=of out]  (D)   {$\Dk_{t+1}$};
+  \node[tm/other, right=of out]  (D)   {$\DkC_{t+1}$};
   \node[tm/op,    right=of D]    (add) {$+$};
   \node[tm/fixed, right=of add]  (nrm) {norm};
   \node[tm/state, right=of nrm]  (K1)  {$\K_{t+1}$};

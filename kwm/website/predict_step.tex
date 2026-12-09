@@ -1,0 +1,68 @@
+% K-WM prediction model P, architecturally: the action is embedded into action
+% tokens (one bias-free linear layer plus learned per-token embeddings), joined
+% with K_t, the joint set goes through a transformer, and a zero-initialized head
+% on the knowledge rows writes a residual update onto K_t. Drawn to match
+% correct_step.tex: inputs and outputs sit outside the dashed box of P, learned
+% layers and parameters are teal, parameter-free ones yellow. Train-time noise
+% is left out, as in correct_step.tex.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  % ---- action embedding, with its per-token embeddings in a column under it;
+  %      the two meet in the + to their right, halfway between ----
+  \node[tm/layer]                    (emb)  {Linear};
+  \node[tm/param, below=7mm of emb]  (eemb) {$\Eact$};
+  \coordinate (amid) at ($(emb)!0.5!(eemb)$);
+  \node[tm/op, anchor=west] (aadd) at ([xshift=6mm]eemb.east |- amid) {$+$};
+
+  % ---- main row through to K-hat_{t+1} (right of P), one row above the action ----
+  \coordinate (row) at ([yshift=7mm]emb.north);
+  \node[tm/layer, anchor=south west] (T) at ([xshift=\tmGap]aadd.east |- row) {Transformer};
+  \node[tm/layer, right=of T]   (out) {Linear};
+  \node[tm/other, right=of out] (D)   {$\DkP_{t+1}$};
+  \node[tm/op,    right=of D]   (add) {$+$};
+  \node[tm/fixed, right=of add] (nrm) {norm};
+  \node[tm/state, right=of nrm] (Kh)  {$\Khat_{t+1}$};
+
+  % inputs, left of P
+  \node[tm/state,  anchor=east] (K) at ([xshift=-16mm]emb.west |- T) {$\K_t$};
+  \node[tm/action]              (a) at (K |- emb)                   {$\act_t$};
+
+  % Lines that split or merge are drawn as separate paths along the shared
+  % part, each turning off it with a rounded corner (see AGENTS.md).
+
+  % the action becomes n_A tokens, each with its own learned embedding
+  \draw[tm/flow] (a) -- (emb);
+  \node[tm/dim] at (emb.north west) {$\da \to \nA \dK$};
+  \draw[tm/flow] (emb.east)  -| (aadd);
+  \draw[tm/flow] (eemb.east) -| (aadd);
+
+  % K_t: into the transformer, and along the top to the residual add
+  \coordinate (split) at ([xshift=-6mm]emb.west |- T);
+  \coordinate (top)   at ([yshift=7mm]split |- T.north);
+  \coordinate (tbend) at ([xshift=-7mm]T.west);
+  \coordinate (tjoin) at ([xshift=-4mm]T.west);
+  \draw[tm/line] (K) -- (tjoin);
+  \draw[tm/flow] (K.east) -| (top) -| (add);
+
+  % transformer over [K_t; action tokens]: the two join before it
+  \draw[tm/line] (aadd) -| (tbend) -- (tjoin);
+  \draw[tm/flow] (tjoin) -- (T);
+  \draw[tm/flow] (T)     -- (out);
+  \node[tm/note, below=1mm of out, align=center] {$\nK$ rows,\\zero-init};
+
+  % residual update onto K_t, then normalize
+  \draw[tm/flow] (out) -- (D);
+  \draw[tm/flow] (D)   -- (add);
+  \draw[tm/flow] (add) -- (nrm);
+  \draw[tm/flow] (nrm) -- (Kh);
+
+  % ---- the whole of P ----
+  \begin{scope}[on background layer]
+    \node[tm/group, fit=(emb)(eemb)(nrm)(top), inner sep=4mm] (P) {};
+  \end{scope}
+  \node[anchor=south west, font=\huge, inner sep=1mm] at (P.north west) {$\Pm$};
+\end{tikzpicture}
+\end{document}
