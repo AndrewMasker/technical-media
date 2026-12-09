@@ -18,12 +18,12 @@
   \node[tm/obs,    below=of C]                (O)  {$\Ob_{t+1}$};
   \node[tm/state,  right=of C]                (K1) {$\K_{t+1}$};
 
-  % Decode
+  % Decode: O-hat comes out of the bottom of D, on O's row
   \node[tm/model,  right=of K1]               (D)  {$\Dm$};
-  \node[tm/obs,    right=of D]                (Oh) {$\Obhat_{t+1}$};
+  \node[tm/obs]                               (Oh) at (D |- O) {$\Obhat_{t+1}$};
 
-  % Reconstruction loss, under O-hat on O's row
-  \node[tm/loss]                       (L)  at (Oh |- O) {$\Lrec$};
+  % Reconstruction loss, between O and O-hat
+  \node[tm/loss]                              (L)  at ($(O)!0.5!(Oh)$) {$\Lrec$};
 
   % K_t and a_t join just before P and a single arrow carries on into it.
   % The branches stop at (join), past the bend, so neither runs through the head.
