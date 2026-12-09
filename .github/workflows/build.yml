@@ -1,15 +1,13 @@
 name: Build figures
 
-# Builds every figure and commits the renders (.pdf, .svg, .png) next to each
-# .tex file, so the repo always holds up-to-date renders:
-# - On a pull request from a branch in this repo: commits them to the PR branch,
-#   where they show up in the PR's file diff, and land on master when it merges.
-# - On master: builds and publishes everything to GitHub Pages at
+# Renders are build output and are never committed, so none can go stale.
+# - On master: builds every figure from source and publishes it to GitHub Pages at
 #   https://andrewmasker.com/technical-media/<path>/<name>.svg
-#   It never pushes to master (master is protected); renders arrive there with the
-#   PR that made them. If a committed render is out of date, the run warns about it.
-# Builds are reproducible, so an unchanged figure never makes a new commit.
-# CI's own commits are marked [skip ci], so they don't start another run.
+#   (index of every figure: https://andrewmasker.com/technical-media/).
+# - On a pull request from a branch in this repo: builds the PR and its base, and
+#   posts one comment on the PR with before/after images of every figure that
+#   changed, updated on every push. The images live on the `previews` branch.
+# - Always: the run's `figures` artifact holds every render.
 on:
   push:
     branches: [master]
@@ -27,19 +25,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # commit the renders
+      contents: write        # push preview images to the previews branch
+      pull-requests: write   # comment on the PR
     env:
-      # Can we push back? Only to PR branches in this repo: not to forks, and not to
-      # master, which is protected.
-      CAN_PUSH: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-      # The branch to commit to: the PR's branch.
-      TARGET: ${{ github.head_ref }}
+      # PRs from forks get a read-only token, so they only get the artifact.
+      PREVIEW: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # On a PR, check out the branch itself rather than GitHub's merge
-          # commit, so the renders can be committed to it.
-          ref: ${{ env.CAN_PUSH == 'true' && env.TARGET || '' }}
+          fetch-depth: 2   # on a PR, HEAD is GitHub's merge commit and HEAD^1 is the base
 
       - name: Install TeX and poppler
         run: |
@@ -49,37 +47,25 @@ jobs:
             texlive-pictures texlive-fonts-recommended poppler-utils
 
       - name: Build
+        env:
+          BUILD_LABEL: Built from ${{ github.sha }} by ${{ github.event_name }} run ${{ github.run_id }}
         run: scripts/build.sh
 
-      - name: Commit renders
-        if: env.CAN_PUSH == 'true'
+      - name: Build the base, to compare
+        if: env.PREVIEW == 'true'
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- '*.pdf' '*.svg' '*.png'
-          if git diff --cached --quiet; then
-            echo "Renders already up to date."
-            exit 0
-          fi
-          git diff --cached --stat
-          # [skip ci]: GitHub would otherwise start a run for this commit that
-          # waits for approval, leaving an "action required" check on the PR.
-          git commit -q -m "Render figures [skip ci]"
-          # If someone pushed in the meantime, replay on top of their commit once.
-          git push origin "HEAD:$TARGET" || {
-            git pull --rebase origin "$TARGET" && git push origin "HEAD:$TARGET"
-          }
+          git worktree add -q --detach ../base HEAD^1
+          (cd ../base && scripts/build.sh) || echo "::warning::The base failed to build; its figures count as new."
 
-      - name: Check committed renders are up to date
-        if: github.event_name != 'pull_request'
-        run: |
-          git add -A -N -- '*.pdf' '*.svg' '*.png'
-          if ! git diff --quiet -- '*.pdf' '*.svg' '*.png'; then
-            echo "::warning::Some committed renders are missing or out of date (Pages still gets the fresh ones). Open a PR to commit them:"
-            git diff --stat -- '*.pdf' '*.svg' '*.png'
-          fi
+      - name: Post previews on the PR
+        if: env.PREVIEW == 'true'
+        run: scripts/pr-preview.sh ../base/build/site build/site
 
-      - name: Upload renders for review
+      - name: Say on the PR that the build failed
+        if: failure() && env.PREVIEW == 'true'
+        run: scripts/pr-preview.sh --failed
+
+      - name: Upload renders
         if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -2,9 +2,9 @@
 A place with my technical media, like figures and some presentations.
 
 Figures are written in [TikZ](https://tikz.dev/) and share one style, so everything
-across projects looks like it belongs together. Each figure's renders (PDF, SVG, PNG)
-sit right next to its `.tex`, and CI keeps them up to date and publishes them with
-GitHub Pages.
+across projects looks like it belongs together. Only the sources are committed: the
+renders (PDF, SVG, PNG) are built from them, by you locally into `build/` and by CI for
+GitHub Pages and pull requests, so there are never stale renders in the repo.
 
 ## Layout
 
@@ -15,8 +15,8 @@ style/
 <project>/
   <use>/                where the media is for, e.g. website/, talk/, paper/
     <figure>.tex        one figure per file, \documentclass[tikz]{standalone}
-    <figure>.pdf/.svg/.png   its renders, kept up to date by CI
-scripts/build.sh        builds figures (renders next to the .tex)
+scripts/build.sh        builds figures into build/site/ (gitignored)
+scripts/pr-preview.sh   CI: before/after images on pull requests
 latexmkrc               live preview for one figure
 ```
 
@@ -38,12 +38,14 @@ scripts/build.sh                                # every figure
 scripts/build.sh kwm/website/planning_rollout.tex   # one figure
 ```
 
-The renders are written next to the source: `kwm/website/planning_rollout.tex` gives
-`kwm/website/planning_rollout.{pdf,svg,png}`. Multi-page documents (slides) only get a PDF.
-LaTeX's working files go to `build/` (gitignored).
+The renders go to `build/site/`, mirroring the source: `kwm/website/planning_rollout.tex`
+gives `build/site/kwm/website/planning_rollout.{pdf,svg,png}`. Multi-page documents
+(slides) only get a PDF. Open `build/site/index.html` in a browser to see every figure
+you have built. `build/` is gitignored, so renders are never committed.
 
 Builds are reproducible: the PDF has no build date or random ID, so rebuilding an
-unchanged figure produces identical files and git shows no change.
+unchanged figure produces identical files. CI relies on this to tell which figures a
+pull request changed.
 
 ### Live preview while editing
 
@@ -93,28 +95,27 @@ are set once in `style/technical-media.sty`.
 
 ## Using figures on the website
 
-After a merge to `master`, CI publishes every render to GitHub Pages:
+Every push to `master` (a direct push or a merged PR) makes CI build every figure from
+source and publish it to GitHub Pages:
 
 ```
 https://andrewmasker.com/technical-media/kwm/website/planning_rollout.svg
 ```
 
-`https://andrewmasker.com/technical-media/` shows an index of every figure.
-Pages has to be enabled once: **Settings → Pages → Source: GitHub Actions**.
+`https://andrewmasker.com/technical-media/` shows an index of every figure, with the
+commit it was built from. Pages has to be enabled once: **Settings → Pages → Source:
+GitHub Actions**. If a figure fails to build, the run fails and the site keeps the
+last good build; the index's commit shows which one that is.
 
 ## What CI does
 
-On every pull request from a branch in this repo, CI builds all figures and commits
-any renders that changed to the PR's branch ("Render figures [skip ci]", by
-`github-actions[bot]`), so the new images show up in the PR's **Files changed** tab,
-where GitHub shows image diffs (side by side, swipe, onion skin). They reach `master`
-when the PR merges.
+- **Push to `master`:** builds everything and deploys it to Pages. It never commits.
+- **Pull request from a branch in this repo:** builds the PR and the branch it targets,
+  and posts one comment on the PR with **before / after** images of every figure that
+  changed (plus new and removed ones). Each push rebuilds and updates the same comment;
+  if the build fails, the comment says so instead of showing older images. The images
+  are stored on the `previews` branch under `pr-<number>/<commit>/`. That branch is
+  written only by CI, isn't part of the source, and is safe to delete.
+- **Every run:** the `figures` artifact on the run page holds all renders (PDF/SVG/PNG).
 
-On a push to `master`, CI builds everything and publishes it to Pages, but never
-commits: `master` is protected. Pages is deployed from the build itself, not from a
-branch, so it is always current. If a committed render is out of date, the run shows
-a warning; open a PR to commit the fresh one.
-
-You don't have to build or commit renders yourself, but you can; identical renders
-make no new commit. Because CI may add a commit to your PR branch, run `git pull`
-before pushing more changes to it.
+PRs from forks get only the artifact, since their token can't write to this repo.
