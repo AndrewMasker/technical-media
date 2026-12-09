@@ -4,9 +4,10 @@ name: Build figures
 # .tex file, so the repo always holds up-to-date renders:
 # - On a pull request from a branch in this repo: commits them to the PR branch,
 #   where they show up in the PR's file diff, and land on master when it merges.
-# - On master: commits any renders that are still missing or out of date, then
-#   publishes everything to GitHub Pages at
+# - On master: builds and publishes everything to GitHub Pages at
 #   https://andrewmasker.com/technical-media/<path>/<name>.svg
+#   It never pushes to master (master is protected); renders arrive there with the
+#   PR that made them. If a committed render is out of date, the run warns about it.
 # Builds are reproducible, so an unchanged figure never makes a new commit.
 # CI's own commits are marked [skip ci], so they don't start another run.
 on:
@@ -28,10 +29,11 @@ jobs:
     permissions:
       contents: write   # commit the renders
     env:
-      # Can we push back? Yes for master and for PRs from this repo; not for forks.
-      CAN_PUSH: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-      # The branch to commit to: the PR's branch, or the branch that was pushed.
-      TARGET: ${{ github.head_ref || github.ref_name }}
+      # Can we push back? Only to PR branches in this repo: not to forks, and not to
+      # master, which is protected.
+      CAN_PUSH: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      # The branch to commit to: the PR's branch.
+      TARGET: ${{ github.head_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +69,15 @@ jobs:
           git push origin "HEAD:$TARGET" || {
             git pull --rebase origin "$TARGET" && git push origin "HEAD:$TARGET"
           }
+
+      - name: Check committed renders are up to date
+        if: github.event_name != 'pull_request'
+        run: |
+          git add -A -N -- '*.pdf' '*.svg' '*.png'
+          if ! git diff --quiet -- '*.pdf' '*.svg' '*.png'; then
+            echo "::warning::Some committed renders are missing or out of date (Pages still gets the fresh ones). Open a PR to commit them:"
+            git diff --stat -- '*.pdf' '*.svg' '*.png'
+          fi
 
       - name: Upload renders for review
         if: always()
