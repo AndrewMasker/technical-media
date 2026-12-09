@@ -17,12 +17,15 @@
 \newcommand{\Zglob}{\mathbf{Z}^{\mathrm{glob}}}
 \newcommand{\Qglob}{\mathbf{Q}^{\mathrm{glob}}} % R's learned global queries (x_q_glob)
 \newcommand{\Eglob}{\mathbf{E}^{\mathrm{glob}}} % C's per-slot embeddings for Z^glob (glob_emb)
+\newcommand{\Eact}{\mathbf{E}^{\mathrm{act}}}   % P's per-token embeddings for the action tokens (action_emb.mod_emb)
 \newcommand{\act}{\mathbf{a}}            % action
 \newcommand{\hor}{H}                    % planning horizon (steps P rolls forward)
 
 % Token widths (config names in kwm_core/config.py)
 \newcommand{\dK}{d_K}                    % knowledge (and perception) token width
 \newcommand{\nK}{n_K}                    % knowledge token number
+\newcommand{\nA}{n_A}                    % action token number (predictor.n_A)
+\newcommand{\da}{d_a}                    % width of one model-step action vector
 
 % Models
 \newcommand{\Pm}{\mathcal{P}}            % prediction model
