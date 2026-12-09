@@ -1,0 +1,109 @@
+% K-WM correction model C with the observation decoder D (kwm_patch): a copy of
+% correct_step.tex where D decodes the corrected state K_{t+1} into a predicted
+% observation O-hat_{t+1}, and a reconstruction loss compares it with the real
+% O_{t+1}. Training-only paths (into the loss) are dashed.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  % ---- R: embed O, then one cross-attention over it ----
+  \node[tm/layer, minimum width=30mm] (CA) {Cross-Attn};
+  \node[tm/port side,  anchor=east]  (qp) at (CA.west) {$Q$};
+  \node[tm/port below, anchor=north] (kp) at ($(CA.south west)!0.33!(CA.south east)$) {$K$};
+  \node[tm/port below, anchor=north] (vp) at ($(CA.south west)!0.67!(CA.south east)$) {$V$};
+  \node[tm/layer, below=16mm of CA] (emb) {Embed};
+
+  % ---- main row through to K_{t+1} (right of C); K-hat is placed after R's box ----
+  \node[tm/other, right=of CA]   (Zo)  {$\Zobs_{t+1}$};
+  \node[tm/op,    right=of Zo]   (cat) {$\Vert$};
+  \node[tm/layer, right=of cat]  (pp)  {Linear};
+  \node[tm/layer, right=of pp]   (T)   {Transformer};
+  \node[tm/layer, right=of T]    (out) {Linear};
+  \node[tm/other, right=of out]  (D)   {$\DkC_{t+1}$};
+  \node[tm/op,    right=of D]    (add) {$+$};
+  \node[tm/fixed, right=of add]  (nrm) {norm};
+  \node[tm/state, right=of nrm]  (K1)  {$\K_{t+1}$};
+
+  % ---- global tokens, in a column under Z^obs (evenly spaced); Z^glob and the
+  %      slot embeddings meet in the + under the concatenation, halfway between ----
+  \node[tm/other, below=7mm of Zo]   (Zg)   {$\Zglob_{t+1}$};
+  \node[tm/param, below=7mm of Zg]   (gemb) {$\Eglob$};
+  \coordinate (gmid) at ($(Zg)!0.5!(gemb)$);
+  \node[tm/op] (gadd) at (cat |- gmid) {$+$};
+
+  % ---- Q^glob under Q, on Z^glob's row; then the box around R ----
+  \node[tm/param] (gq) at (qp |- Zg) {$\Qglob$};
+  \begin{scope}[on background layer]
+    \node[tm/group, fit=(gq)(qp)(CA)(kp)(vp)(emb), inner sep=2.5mm] (R) {};
+  \end{scope}
+  \node[anchor=south west, font=\LARGE, inner sep=1mm] at (R.north west) {$\Rm$};
+
+  % K-hat, left of C
+  \node[tm/state, anchor=east]   (Kh)  at ([xshift=-16mm]R.west |- CA) {$\Khat_{t+1}$};
+
+  % Lines that split or merge are drawn as separate paths along the shared
+  % part, each turning off it with a rounded corner (see AGENTS.md).
+
+  % K-hat: into Q, and along the top to the pairing and the residual add
+  \coordinate (split) at ([xshift=-6mm]R.west |- CA);
+  \coordinate (top)   at ([yshift=9mm]split |- R.north);
+  \draw[tm/flow] (Kh) -- (qp);
+  \draw[tm/flow] (Kh.east) -| (top) -| (cat);
+  \draw[tm/flow] (Kh.east) -| (top) -| (add);
+  \draw[tm/flow] (gq) -- (qp);
+
+  % the embedded observation, as both keys and values
+  \coordinate (kvsplit) at ([yshift=5mm]emb.north);
+  \draw[tm/flow] (emb.north) -- (kvsplit) -| (kp);
+  \draw[tm/flow] (emb.north) -- (kvsplit) -| (vp);
+
+  % R's output: Z^obs (one per knowledge token) and Z^glob
+  \coordinate (zsplit) at ([xshift=6mm]CA.east);
+  \draw[tm/flow] (CA) -- (Zo);
+  \draw[tm/flow] (CA.east) -- (zsplit) |- (Zg);
+
+  % pair each knowledge token with its perception token; add slot embeddings to Z^glob
+  \draw[tm/flow] (Zo)   -- (cat);
+  \draw[tm/flow] (cat)  -- (pp);
+  \node[tm/dim] at (pp.north west) {$2\dK \to \dK$};
+  \draw[tm/flow] (Zg.east)   -| (gadd);
+  \draw[tm/flow] (gemb.east) -| (gadd);
+
+  % transformer over [paired tokens; global tokens]: the two join before it
+  \coordinate (tbend) at ([xshift=4mm]pp.east);
+  \coordinate (tjoin) at ([xshift=7mm]pp.east);
+  \draw[tm/line] (pp) -- (tjoin);
+  \draw[tm/line] (gadd) -| (tbend) -- (tjoin);
+  \draw[tm/flow] (tjoin) -- (T);
+  \draw[tm/flow] (T)   -- (out);
+  \node[tm/note, below=1mm of out, align=center] {$\nK$ rows,\\zero-init};
+
+  % residual correction onto K-hat, then normalize
+  \draw[tm/flow] (out) -- (D);
+  \draw[tm/flow] (D)   -- (add);
+  \draw[tm/flow] (add) -- (nrm);
+  \draw[tm/flow] (nrm) -- (K1);
+
+  % ---- the whole of C ----
+  \begin{scope}[on background layer]
+    \node[tm/group, fit=(R)(gemb)(nrm)(top), inner sep=4mm] (C) {};
+  \end{scope}
+  \node[anchor=south west, font=\huge, inner sep=1mm] at (C.north west) {$\Cm$};
+
+  % ---- the observation enters C from outside ----
+  \node[tm/obs, below=8mm] (O) at (emb |- C.south) {$\Ob_{t+1}$};
+  \draw[tm/flow] (O) -- (emb);
+
+  % ---- decoder D: K_{t+1} down into D, out to O-hat on O's row ----
+  \node[tm/obs]    (Oh) at (K1 |- O) {$\Obhat_{t+1}$};
+  \node[tm/model]  (D)  at ($(K1)!0.5!(Oh)$) {$\Dm$};
+  \draw[tm/flow] (K1) -- (D);
+  \draw[tm/flow] (D)  -- (Oh);
+
+  % ---- reconstruction loss between O-hat and the real O (training only) ----
+  \node[tm/loss, left=of Oh] (L) {$\Lrec$};
+  \draw[tm/aux] (Oh) -- (L);
+  \draw[tm/aux] (O)  -- (L);
+\end{tikzpicture}
+\end{document}
