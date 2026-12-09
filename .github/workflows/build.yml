@@ -1,19 +1,21 @@
 name: Build figures
 
-# Builds every figure and commits the renders (.pdf, .svg, .png) next to each
-# .tex file, so the repo always holds up-to-date renders:
-# - On a pull request from a branch in this repo: commits them to the PR branch,
-#   where they show up in the PR's file diff, and land on master when it merges.
-# - On master: builds and publishes everything to GitHub Pages at
+# Works like the CV repo: renders are build output and are never committed to master,
+# so they can't go stale.
+# - Push to master: builds every figure, force-pushes the renders to the `build`
+#   branch (browse it on GitHub), and publishes them to GitHub Pages for the website:
 #   https://andrewmasker.com/technical-media/<path>/<name>.svg
-#   It never pushes to master (master is protected); renders arrive there with the
-#   PR that made them. If a committed render is out of date, the run warns about it.
-# Builds are reproducible, so an unchanged figure never makes a new commit.
-# CI's own commits are marked [skip ci], so they don't start another run.
+# - Pull request: builds the PR and force-pushes its renders to `build-pr-<number>`.
+#   The run's summary links to it, and the branch is deleted when the PR closes.
+# - Every run also uploads the renders as an artifact named `figures`.
+# If a figure fails to build, the branch still gets this build, with the failure
+# listed at the top, so it never shows renders from an older commit. Pages is only
+# updated by a build that fully succeeds, so the website never loses a figure.
 on:
   push:
     branches: [master]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
@@ -25,21 +27,20 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # commit the renders
+      contents: write   # push the renders branch
     env:
-      # Can we push back? Only to PR branches in this repo: not to forks, and not to
-      # master, which is protected.
-      CAN_PUSH: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-      # The branch to commit to: the PR's branch.
-      TARGET: ${{ github.head_ref }}
+      # Where the renders go: `build` for master, `build-pr-<n>` for a PR from this
+      # repo, nowhere for a PR from a fork or a manual run on another branch.
+      RENDER_BRANCH: >-
+        ${{ github.ref == 'refs/heads/master' && 'build'
+        || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && format('build-pr-{0}', github.event.number)
+        || '' }}
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          # On a PR, check out the branch itself rather than GitHub's merge
-          # commit, so the renders can be committed to it.
-          ref: ${{ env.CAN_PUSH == 'true' && env.TARGET || '' }}
 
       - name: Install TeX and poppler
         run: |
@@ -49,51 +50,45 @@ jobs:
             texlive-pictures texlive-fonts-recommended poppler-utils
 
       - name: Build
-        run: scripts/build.sh
-
-      - name: Commit renders
-        if: env.CAN_PUSH == 'true'
+        id: build
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- '*.pdf' '*.svg' '*.png'
-          if git diff --cached --quiet; then
-            echo "Renders already up to date."
-            exit 0
-          fi
-          git diff --cached --stat
-          # [skip ci]: GitHub would otherwise start a run for this commit that
-          # waits for approval, leaving an "action required" check on the PR.
-          git commit -q -m "Render figures [skip ci]"
-          # If someone pushed in the meantime, replay on top of their commit once.
-          git push origin "HEAD:$TARGET" || {
-            git pull --rebase origin "$TARGET" && git push origin "HEAD:$TARGET"
-          }
+          export BUILD_LABEL="Built from ${PR_NUMBER:+PR #$PR_NUMBER, }commit $SOURCE_SHA"
+          scripts/build.sh
 
-      - name: Check committed renders are up to date
-        if: github.event_name != 'pull_request'
-        run: |
-          git add -A -N -- '*.pdf' '*.svg' '*.png'
-          if ! git diff --quiet -- '*.pdf' '*.svg' '*.png'; then
-            echo "::warning::Some committed renders are missing or out of date (Pages still gets the fresh ones). Open a PR to commit them:"
-            git diff --stat -- '*.pdf' '*.svg' '*.png'
-          fi
-
-      - name: Upload renders for review
-        if: always()
+      - name: Upload renders as an artifact
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
           name: figures
           path: build/site/
 
+      # One commit with nothing but the renders, force-pushed, like the CV repo's
+      # `build` branch. Its README.md shows every figure.
+      - name: Publish renders to ${{ env.RENDER_BRANCH }}
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' && env.RENDER_BRANCH != '' }}
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd build/site
+          git init -q -b "$RENDER_BRANCH"
+          git add .
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898283+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Build ${SOURCE_SHA::7}"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" "$RENDER_BRANCH"
+          url="https://github.com/${GITHUB_REPOSITORY}/tree/${RENDER_BRANCH}"
+          echo "### Renders: [${RENDER_BRANCH}](${url})" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        if: github.ref == 'refs/heads/master'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/site/
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -110,3 +105,15 @@ jobs:
         run: |
           echo "### Published" >> "$GITHUB_STEP_SUMMARY"
           echo "All figures: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # A closed PR's renders branch is no longer needed.
+  cleanup:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # delete the branch
+    steps:
+      - name: Delete build-pr-${{ github.event.number }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/build-pr-${{ github.event.number }}" || true

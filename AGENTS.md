@@ -5,7 +5,7 @@ Instructions for AI agents (Claude, Codex, etc.) working in this repo.
 ## What this repo is
 
 Andrew's technical media: TikZ figures (and later presentations) for his projects,
-built to PDF/SVG/PNG next to each source file and served on GitHub Pages for his website
+built to PDF/SVG/PNG by CI and served on GitHub Pages for his website
 (https://andrewmasker.com/technical-media/...). See README.md for the layout.
 
 ## How to work here
@@ -20,15 +20,12 @@ built to PDF/SVG/PNG next to each source file and served on GitHub Pages for his
   request is ambiguous (which variables, which arrows, emphasis), ask or propose
   options instead of guessing. Mechanical fixes (alignment, consistent styles, build
   breakage) are fine to just do.
-- **Renders live next to their `.tex`** (`<name>.pdf/.svg/.png`) and are committed.
-  CI rebuilds them and commits any that changed to PR branches (never to `master`,
-  which is protected), so you may commit them or leave that to CI. Builds are reproducible, so identical
-  renders never create a commit. CI may push a "Render figures" commit to your PR
-  branch: pull before pushing more. Never edit a render by hand. `build/` holds only
-  LaTeX working files and is gitignored.
-- **Never write `[skip ci]` (or `[ci skip]`) in your own commit messages**, even when
-  describing CI. GitHub then skips the run for that push, so nothing gets built or
-  checked. Only CI's own "Render figures" commits carry it.
+- **Renders are build output; never commit them.** Only sources (`.tex`, `.sty`,
+  scripts) go in commits. `scripts/build.sh` writes renders to `build/site/`
+  (gitignored). CI pushes the renders of each PR to the branch `build-pr-<number>`,
+  and of `master` to `build`; neither branch is ever edited by hand.
+- **Never write `[skip ci]` (or `[ci skip]`) in commit messages.** GitHub then skips
+  the run for that push, so nothing gets built or checked.
 
 ## Conventions
 
@@ -71,7 +68,9 @@ scripts/build.sh path/to/figure.tex   # one figure
 Needs `latexmk`, pdflatex (`texlive-latex-extra`, `texlive-pictures`) and
 `poppler-utils`. A failed figure prints the path of its log under `build/.aux/`.
 
-**Look at the rendered PNG** (`<path>/<name>.png`) of every figure you touch
-before opening a PR: check alignment, overlaps, clipped labels and arrowheads. A
-figure that compiles is not necessarily right. In the PR description, say which
-figures changed and what to look at.
+**Look at the rendered PNG** (`build/site/<path>/<name>.png`) of every figure you
+touch before opening a PR: check alignment, overlaps, clipped labels and arrowheads.
+A figure that compiles is not necessarily right. In the PR description, say which
+figures changed and what to look at, and link the renders:
+`https://github.com/AndrewMasker/technical-media/tree/build-pr-<number>` (CI fills it
+a few minutes after each push).

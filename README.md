@@ -2,9 +2,14 @@
 A place with my technical media, like figures and some presentations.
 
 Figures are written in [TikZ](https://tikz.dev/) and share one style, so everything
-across projects looks like it belongs together. Each figure's renders (PDF, SVG, PNG)
-sit right next to its `.tex`, and CI keeps them up to date and publishes them with
-GitHub Pages.
+across projects looks like it belongs together.
+
+**Renders of `master`:** [browse the `build` branch](https://github.com/AndrewMasker/technical-media/tree/build)
+· [index on the website](https://andrewmasker.com/technical-media/)
+
+Like the CV repo, only sources live on `master`. CI builds every figure (PDF, SVG,
+PNG) on each push and publishes the renders to the `build` branch and to GitHub
+Pages, so they always match the latest sources.
 
 ## Layout
 
@@ -15,8 +20,7 @@ style/
 <project>/
   <use>/                where the media is for, e.g. website/, talk/, paper/
     <figure>.tex        one figure per file, \documentclass[tikz]{standalone}
-    <figure>.pdf/.svg/.png   its renders, kept up to date by CI
-scripts/build.sh        builds figures (renders next to the .tex)
+scripts/build.sh        builds figures into build/site/
 latexmkrc               live preview for one figure
 ```
 
@@ -38,12 +42,13 @@ scripts/build.sh                                # every figure
 scripts/build.sh kwm/website/planning_rollout.tex   # one figure
 ```
 
-The renders are written next to the source: `kwm/website/planning_rollout.tex` gives
-`kwm/website/planning_rollout.{pdf,svg,png}`. Multi-page documents (slides) only get a PDF.
-LaTeX's working files go to `build/` (gitignored).
+The renders go to `build/site/`, mirroring the sources: `kwm/website/planning_rollout.tex`
+gives `build/site/kwm/website/planning_rollout.{pdf,svg,png}`, and
+`build/site/index.html` shows them all. Multi-page documents (slides) only get a PDF.
+Everything in `build/` is gitignored; you never commit renders.
 
 Builds are reproducible: the PDF has no build date or random ID, so rebuilding an
-unchanged figure produces identical files and git shows no change.
+unchanged figure produces identical files.
 
 ### Live preview while editing
 
@@ -102,19 +107,18 @@ https://andrewmasker.com/technical-media/kwm/website/planning_rollout.svg
 `https://andrewmasker.com/technical-media/` shows an index of every figure.
 Pages has to be enabled once: **Settings → Pages → Source: GitHub Actions**.
 
-## What CI does
+## Builds
 
-On every pull request from a branch in this repo, CI builds all figures and commits
-any renders that changed to the PR's branch ("Render figures [skip ci]", by
-`github-actions[bot]`), so the new images show up in the PR's **Files changed** tab,
-where GitHub shows image diffs (side by side, swipe, onion skin). They reach `master`
-when the PR merges.
+Same as the CV repo:
 
-On a push to `master`, CI builds everything and publishes it to Pages, but never
-commits: `master` is protected. Pages is deployed from the build itself, not from a
-branch, so it is always current. If a committed render is out of date, the run shows
-a warning; open a PR to commit the fresh one.
+- **Push to `master`:** CI builds every figure and force-pushes the renders to the
+  [`build` branch](https://github.com/AndrewMasker/technical-media/tree/build), whose
+  README shows them all, and publishes them to GitHub Pages for the website.
+- **Pull request:** CI builds the PR and force-pushes its renders to
+  `build-pr-<number>` (linked from the run's summary). That branch is deleted when
+  the PR closes. Renders are also attached to every run as the `figures` artifact.
 
-You don't have to build or commit renders yourself, but you can; identical renders
-make no new commit. Because CI may add a commit to your PR branch, run `git pull`
-before pushing more changes to it.
+The `build` branches hold one commit with nothing but renders, replaced on every
+build, so they never show renders from an older commit. If a figure fails to build,
+the failure is listed at the top of the branch's README, and Pages keeps the last
+good version so the website never loses a figure.
