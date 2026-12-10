@@ -1,0 +1,67 @@
+% K-WM time notation: within a step t, O_t is the observation, K_t is the
+% knowledge that follows it, and a_t is the action taken with that knowledge; the
+% action then leads to the next step's observation O_{t+1}. Three steps, t-1, t
+% and t+1, one per column in a grey frame, read top to bottom and then on to the
+% next column.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  % step t-1
+  \node[tm/obs]                    (Om) {$\Ob_{t-1}$};
+  \node[tm/state,  below=of Om]    (Km) {$\K_{t-1}$};
+  \node[tm/action, below=of Km]    (am) {$\act_{t-1}$};
+
+  % step t
+  \node[tm/obs,    right=20mm of Om]    (O0) {$\Ob_t$};
+  \node[tm/state,  below=of O0]    (K0) {$\K_t$};
+  \node[tm/action, below=of K0]    (a0) {$\act_t$};
+
+  % step t+1
+  \node[tm/obs,    right=20mm of O0]    (Op) {$\Ob_{t+1}$};
+  \node[tm/state,  below=of Op]    (Kp) {$\K_{t+1}$};
+  \node[tm/action, below=of Kp]    (ap) {$\act_{t+1}$};
+
+  % within a step: observation -> knowledge -> action
+  \foreach \s in {m, 0, p} {
+    \draw[tm/flow] (O\s) -- (K\s);
+    \draw[tm/flow] (K\s) -- (a\s);
+  }
+
+  % between steps: the action leaves the bottom of a, runs under its column,
+  % up the gap between the columns, over the next column and down into the top
+  % of the next O. (lo) and (hi) are the heights of those under and over runs.
+  \coordinate (lo) at ([yshift=-7mm]am.south);
+  \coordinate (hi) at ([yshift= 7mm]Om.north);
+  \coordinate (gm) at ($(am.east)!0.5!(a0.west)$);
+  \coordinate (gp) at ($(a0.east)!0.5!(ap.west)$);
+  \draw[tm/flow] (am.south) -- (am.south |- lo) -- (gm |- lo) -- (gm |- hi) -| (O0.north);
+  \draw[tm/flow] (a0.south) -- (a0.south |- lo) -- (gp |- lo) -- (gp |- hi) -| (Op.north);
+
+  % the sequence carries on past both ends: three dots, then the arrow from
+  % a_{t-2} over and down into O_{t-1}; and the arrow out of a_{t+1} under and on
+  % to three dots
+  \coordinate (inL) at ([xshift=-17mm]Om.north |- hi);
+  \foreach \f in {0, 2.4, 4.8}
+    \fill[tm/dot] ([xshift=\f mm]inL) circle;
+  \draw[tm/flow] ([xshift=10.5mm]inL) -| (Om.north);
+  \coordinate (outR) at ([xshift=12mm]ap.south |- lo);
+  \draw[tm/flow] (ap.south) |- (outR);
+  \foreach \f in {2.2, 4.6, 7.0}
+    \fill[tm/dot] ([xshift=\f mm]outR) circle;
+
+  % each step in a grey frame, all the same width
+  \begin{scope}[on background layer]
+    \foreach \s in {m, 0, p} {
+      \coordinate (wl\s) at ([xshift=-8mm]K\s.center);
+      \coordinate (wr\s) at ([xshift= 8mm]K\s.center);
+      \node[tm/frame, fit=(O\s)(K\s)(a\s)(wl\s)(wr\s)] {};
+    }
+  \end{scope}
+
+  % step labels, above the over runs
+  \foreach \s/\l in {m/t-1, 0/t, p/t+1}
+    \node[tm/note, anchor=south] at ([yshift=2mm]O\s.north |- hi) {$\l$};
+\end{tikzpicture}
+\end{document}
