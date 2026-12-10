@@ -46,15 +46,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # dvisvgm turns Manim's TeX into vector shapes; libcairo2-dev and pkg-config
-      # are for building pycairo, which Manim draws with.
+      # dvisvgm turns Manim's TeX into vector shapes. pycairo and manimpango have no
+      # Linux wheels, so uv builds them, which needs cairo's and pango's headers.
       - name: Install TeX, poppler and Manim's system libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra \
             texlive-pictures texlive-fonts-recommended poppler-utils \
-            dvisvgm libcairo2-dev pkg-config
+            dvisvgm libcairo2-dev libpango1.0-dev pkg-config
 
       # uv installs Python (.python-version) and Manim at the versions in uv.lock;
       # scripts/build.sh runs `uv sync --locked`, so a stale lock fails the build.

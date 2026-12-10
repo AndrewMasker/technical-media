@@ -39,15 +39,17 @@ Current projects:
 
 Needs a TeX distribution with `latexmk` and poppler (`pdftocairo`, `pdfinfo`).
 Animations also need [uv](https://docs.astral.sh/uv/), `dvisvgm` (Manim turns TeX
-into shapes with it) and cairo's headers (to build pycairo). On Debian/Ubuntu:
+into shapes with it) and cairo's and pango's headers (on Linux, uv builds pycairo
+and manimpango from source). On Debian/Ubuntu:
 
 ```bash
 sudo apt install latexmk texlive-latex-extra texlive-pictures poppler-utils \
-                 dvisvgm libcairo2-dev pkg-config
+                 dvisvgm libcairo2-dev libpango1.0-dev pkg-config
 curl -LsSf https://astral.sh/uv/install.sh | sh     # uv, once
 ```
 
-On macOS: MacTeX (has `dvisvgm`), then `brew install poppler cairo pkg-config uv`.
+On macOS: MacTeX (has `dvisvgm`), then `brew install poppler cairo pkg-config uv` (Manim's
+Python packages come prebuilt on macOS).
 
 uv handles all of Python: `scripts/build.sh` runs `uv sync --locked`, which installs
 the Python in `.python-version` and the exact Manim in `uv.lock` into `.venv/`,

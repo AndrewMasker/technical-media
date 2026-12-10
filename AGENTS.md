@@ -75,8 +75,8 @@ scripts/build.sh path/to/figure.tex   # one figure
 ```
 
 Needs `latexmk`, pdflatex (`texlive-latex-extra`, `texlive-pictures`) and
-`poppler-utils`; animations also need `uv`, `dvisvgm` and `libcairo2-dev` +
-`pkg-config`. A failed figure prints the path of its log under `build/.aux/`, a
+`poppler-utils`; animations also need `uv`, `dvisvgm`, `libcairo2-dev`,
+`libpango1.0-dev` and `pkg-config`. A failed figure prints the path of its log under `build/.aux/`, a
 failed animation its log under `build/.manim/`. `MANIM_QUALITY=l` renders animations
 fast for checking; leave the default (1080p60) for what CI publishes.
 

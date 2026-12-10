@@ -85,7 +85,8 @@ build_animation() {
     if ! command -v uv >/dev/null; then
       echo "    FAILED: animations need uv, see README.md"; return 1
     fi
-    uv sync --locked --quiet || { echo "    FAILED: uv sync"; return 1; }
+    # a failed sync is usually missing cairo/pango headers (README.md, Building)
+    uv sync --locked --quiet || { echo "    FAILED: uv sync, see the error above"; return 1; }
     manim_ready=1
   fi
   scripts/render-animation.sh "$f" "$site/$(dirname "$f")" "${MANIM_QUALITY:-h}"
