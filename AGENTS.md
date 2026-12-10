@@ -4,8 +4,8 @@ Instructions for AI agents (Claude, Codex, etc.) working in this repo.
 
 ## What this repo is
 
-Andrew's technical media: TikZ figures (and later presentations) for his projects,
-built to PDF/SVG/PNG by CI and served on GitHub Pages for his website
+Andrew's technical media: TikZ figures, Manim animations (and later presentations)
+for his projects, built to PDF/SVG/PNG (figures) and MP4/PNG (animations) by CI and served on GitHub Pages for his website
 (https://andrewmasker.com/technical-media/...). See README.md for the layout.
 
 ## How to work here
@@ -21,7 +21,7 @@ built to PDF/SVG/PNG by CI and served on GitHub Pages for his website
   options instead of guessing. Mechanical fixes (alignment, consistent styles, build
   breakage) are fine to just do.
 - **Renders are build output; never commit them.** Only sources (`.tex`, `.sty`,
-  scripts) go in commits. `scripts/build.sh` writes renders to `build/site/`
+  `.py`, scripts, `pyproject.toml`, `uv.lock`) go in commits. `scripts/build.sh` writes renders to `build/site/`
   (gitignored). CI pushes the renders of each PR to the branch `build-pr-<number>`,
   and of `master` to `build`; neither branch is ever edited by hand.
 - **Never write `[skip ci]` (or `[ci skip]`) in commit messages.** GitHub then skips
@@ -54,6 +54,15 @@ built to PDF/SVG/PNG by CI and served on GitHub Pages for his website
   - *Merge into one input:* end each branch with `tm/line` at a join point just past
     its bend, then continue with a single `tm/flow`, so only one arrowhead enters
     (see `kwm/website/filter_loop.tex` and `correct_step.tex`).
+- **Animations** follow the same rules as figures: one Manim `Scene` per `.py` file at
+  `<project>/<use>/<name>.py`, styled only through `style/technical_media/` (`import
+  technical_media as tm`, `tm.setup("kwm")` for K-WM notation). Use `tm.state`,
+  `tm.model`, `tm.flow`, ... by what a thing is, take lengths from `tm.GAP`, `tm.MM`,
+  `tm.PT`, and don't hard-code colors or line widths. `tm.flow`/`tm.line` round every
+  corner, so the junction rule above holds in animations too. A color or size change
+  goes in both `technical-media.sty` and `technical_media/__init__.py`.
+- **Python dependencies go through uv.** Add or change them with `uv add` / `uv lock`
+  and commit `uv.lock`; never `pip install` into the repo's environment.
 - New project: add `<project>/` and, if it has notation of its own,
   `style/<project>.sty` that `\RequirePackage{technical-media}`. Add it to the project
   list in README.md.
@@ -66,10 +75,15 @@ scripts/build.sh path/to/figure.tex   # one figure
 ```
 
 Needs `latexmk`, pdflatex (`texlive-latex-extra`, `texlive-pictures`) and
-`poppler-utils`. A failed figure prints the path of its log under `build/.aux/`.
+`poppler-utils`; animations also need `uv`, `dvisvgm` and `libcairo2-dev` +
+`pkg-config`. A failed figure prints the path of its log under `build/.aux/`, a
+failed animation its log under `build/.manim/`. `MANIM_QUALITY=l` renders animations
+fast for checking; leave the default (1080p60) for what CI publishes.
 
 **Look at the rendered PNG** (`build/site/<path>/<name>.png`) of every figure you
 touch before opening a PR: check alignment, overlaps, clipped labels and arrowheads.
+For an animation the PNG is only its last frame, so also check a few frames from the
+middle (`ffmpeg -ss <seconds> -i <name>.mp4 -frames:v 1 frame.png`).
 A figure that compiles is not necessarily right. In the PR description, say which
 figures changed and what to look at, and link the renders:
 `https://github.com/AndrewMasker/technical-media/tree/build-pr-<number>` (CI fills it
