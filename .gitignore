@@ -16,3 +16,10 @@ build/
 # Editors and OS
 .DS_Store
 *~
+
+# Python / uv (uv.lock IS committed: it pins Manim and everything under it)
+.venv/
+__pycache__/
+*.pyc
+# Manim, when run without manim.cfg's media_dir (e.g. from another folder)
+media/

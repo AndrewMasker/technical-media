@@ -1,5 +1,6 @@
 name: Build figures
 
+# Builds the TikZ figures and the Manim animations (scripts/build.sh does both).
 # Works like the CV repo: renders are build output and are never committed to master,
 # so they can't go stale.
 # - Push to master: builds every figure, force-pushes the renders to the `build`
@@ -45,12 +46,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install TeX and poppler
+      # dvisvgm turns Manim's TeX into vector shapes. pycairo and manimpango have no
+      # Linux wheels, so uv builds them, which needs cairo's and pango's headers.
+      - name: Install TeX, poppler and Manim's system libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             latexmk texlive-latex-base texlive-latex-recommended texlive-latex-extra \
-            texlive-pictures texlive-fonts-recommended poppler-utils
+            texlive-pictures texlive-fonts-recommended poppler-utils \
+            dvisvgm libcairo2-dev libpango1.0-dev pkg-config
+
+      # uv installs Python (.python-version) and Manim at the versions in uv.lock;
+      # scripts/build.sh runs `uv sync --locked`, so a stale lock fails the build.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
 
       - name: Build
         id: build
