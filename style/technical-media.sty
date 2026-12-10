@@ -85,6 +85,12 @@
   % background layer and size it with fit=(...)
   tm/group/.style ={draw=tm-model, line width=\tmArrow, dashed, rounded corners=4pt,
                     inner sep=3mm},
+  % a dotted grey outline around nodes that a note applies to (a step that runs
+  % at a different rate, ...); put it on the background layer, size it with
+  % fit=(...), and give it the note as a label:
+  %   \node[tm/frame, fit=(A)(B), label={[tm/note]below:once per goal}] {};
+  tm/frame/.style ={draw=tm-neutral, line width=\tmArrow, dotted, rounded corners=4pt,
+                    inner sep=3mm},
   % -- arrows --
   tm/line/.style  ={draw=tm-ink, line width=\tmArrow, rounded corners=\tmBend},
   tm/flow/.style  ={tm/line, -{Stealth[length=2.6mm,width=2.2mm]}},   % main data flow

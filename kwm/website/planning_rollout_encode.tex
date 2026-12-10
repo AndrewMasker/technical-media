@@ -1,0 +1,64 @@
+% K-WM planning rollout with latent prediction (kwm_lp): a copy of
+% planning_rollout_decode.tex where the head H turns the final imagined state
+% K-hat_{t+H} into e-hat_{t+H}, and the cost compares it with e_g, the encoder E's
+% encoding of the goal observation O_g. The goal chain along the bottom runs once
+% per goal, not once per candidate action sequence, so it is framed and noted.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  \node[tm/state]                (K)   {$\K_t$};
+  \node[tm/model,  right=of K]   (P1)  {$\Pm$};
+  \node[tm/state,  right=of P1]  (Kh1) {$\Khat_{t+1}$};
+  \node[tm/model,  right=of Kh1] (P2)  {$\Pm$};
+  \node[tm/state,  right=of P2]  (Kh2) {$\Khat_{t+2}$};
+  \node[tm/model,  right=of Kh2] (PH)  {$\Pm$};
+  \node[tm/state,  right=of PH]  (KhH) {$\Khat_{t+\hor}$};
+  \node[tm/model,  right=of KhH] (H)   {$\Hm$};
+  \node[tm/state,  right=of H]   (ehH) {$\embhat_{t+\hor}$};
+
+  % one candidate action per step, into the bottom of each P
+  \node[tm/action, below=of P1]  (a1)  {$\act_t$};
+  \node[tm/action, below=of P2]  (a2)  {$\act_{t+1}$};
+  \node[tm/action, below=of PH]  (aH)  {$\act_{t+\hor-1}$};
+
+  % the goal chain, on the actions' row under K-hat_{t+H}, H and e-hat; it runs once per
+  % goal, so it sits in a dotted frame with a note
+  % (each node is set under its column, so E lines up with H even though e_g is
+  % narrower than e-hat)
+  \node[tm/obs]                  (Og)  at (KhH |- aH) {$\Obg$};
+  \node[tm/model]                (E)   at (H   |- aH) {$\Em$};
+  \node[tm/state]                (eg)  at (ehH |- aH) {$\embg$};
+  \begin{scope}[on background layer]
+    \node[tm/frame, fit=(Og)(E)(eg), label={[tm/note]below:computed once per goal}] {};
+  \end{scope}
+
+  % the cost, out to the right halfway between the rows: e-hat bends down into
+  % its top and e_g bends up into its bottom
+  \coordinate (mid) at ($(ehH.east)!0.5!(ehH.east |- eg)$);
+  \node[tm/loss,   right=of mid] (J)   {cost};
+
+  % the skipped steps fit in one normal gap: a stub, three dots on the line,
+  % then the arrow on into P
+  \draw[tm/line] (Kh2.east) -- ($(Kh2.east)!0.2!(PH.west)$);
+  \foreach \f in {0.33, 0.45, 0.57}
+    \fill[tm/dot] ($(Kh2.east)!\f!(PH.west)$) circle;
+  \draw[tm/flow] ($(Kh2.east)!0.68!(PH.west)$) -- (PH.west);
+
+  \draw[tm/flow] (K)    -- (P1);
+  \draw[tm/flow] (P1)   -- (Kh1);
+  \draw[tm/flow] (Kh1)  -- (P2);
+  \draw[tm/flow] (P2)   -- (Kh2);
+  \draw[tm/flow] (PH)   -- (KhH);
+  \draw[tm/flow] (KhH)  -- (H);
+  \draw[tm/flow] (H)    -- (ehH);
+  \draw[tm/flow] (ehH)  -| (J);
+  \draw[tm/flow] (Og)   -- (E);
+  \draw[tm/flow] (E)    -- (eg);
+  \draw[tm/flow] (eg)   -| (J);
+  \draw[tm/flow] (a1)   -- (P1);
+  \draw[tm/flow] (a2)   -- (P2);
+  \draw[tm/flow] (aH)   -- (PH);
+\end{tikzpicture}
+\end{document}
