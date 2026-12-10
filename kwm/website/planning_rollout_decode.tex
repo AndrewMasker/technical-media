@@ -1,0 +1,49 @@
+% K-WM planning rollout with the observation decoder D: a copy of
+% planning_rollout.tex where the final imagined state K-hat_{t+H} is decoded by D
+% into a predicted observation O-hat_{t+H}, and the cost compares it with the goal
+% observation O_g, which comes in from below like the actions.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  \node[tm/state]                (K)   {$\K_t$};
+  \node[tm/model,  right=of K]   (P1)  {$\Pm$};
+  \node[tm/state,  right=of P1]  (Kh1) {$\Khat_{t+1}$};
+  \node[tm/model,  right=of Kh1] (P2)  {$\Pm$};
+  \node[tm/state,  right=of P2]  (Kh2) {$\Khat_{t+2}$};
+  \node[tm/model,  right=of Kh2] (PH)  {$\Pm$};
+  \node[tm/state,  right=of PH]  (KhH) {$\Khat_{t+\hor}$};
+  \node[tm/model,  right=of KhH] (D)   {$\Dm$};
+  \node[tm/obs,    right=of D]   (OhH) {$\Obhat_{t+\hor}$};
+  \node[tm/loss,   right=of OhH] (J)   {cost};
+
+  % one candidate action per step, into the bottom of each P
+  \node[tm/action, below=of P1]  (a1)  {$\act_t$};
+  \node[tm/action, below=of P2]  (a2)  {$\act_{t+1}$};
+  \node[tm/action, below=of PH]  (aH)  {$\act_{t+\hor-1}$};
+
+  % the goal observation, on the actions' row, into the bottom of the cost
+  \node[tm/obs]                  (Og)  at (J |- aH) {$\Obg$};
+
+  % the skipped steps fit in one normal gap: a stub, three dots on the line,
+  % then the arrow on into P
+  \draw[tm/line] (Kh2.east) -- ($(Kh2.east)!0.2!(PH.west)$);
+  \foreach \f in {0.33, 0.45, 0.57}
+    \fill[tm/dot] ($(Kh2.east)!\f!(PH.west)$) circle;
+  \draw[tm/flow] ($(Kh2.east)!0.68!(PH.west)$) -- (PH.west);
+
+  \draw[tm/flow] (K)    -- (P1);
+  \draw[tm/flow] (P1)   -- (Kh1);
+  \draw[tm/flow] (Kh1)  -- (P2);
+  \draw[tm/flow] (P2)   -- (Kh2);
+  \draw[tm/flow] (PH)   -- (KhH);
+  \draw[tm/flow] (KhH)  -- (D);
+  \draw[tm/flow] (D)    -- (OhH);
+  \draw[tm/flow] (OhH)  -- (J);
+  \draw[tm/flow] (Og)   -- (J);
+  \draw[tm/flow] (a1)   -- (P1);
+  \draw[tm/flow] (a2)   -- (P2);
+  \draw[tm/flow] (aH)   -- (PH);
+\end{tikzpicture}
+\end{document}
