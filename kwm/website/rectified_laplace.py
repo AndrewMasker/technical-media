@@ -80,18 +80,7 @@ class RectifiedLaplace(Scene):
             return Polygon(*outline_points(), *floor, fill_color=color(BLUE_FILL, RED_FILL),
                            fill_opacity=1, stroke_width=0)
 
-        # The spike's lower part: the outline only runs from the spike's top down
-        # to where the right half starts (1/2), so this stem grows up from the
-        # axis to meet it, and the delta stands on the axis. It grows only in the
-        # last tenth of the squeeze, when the negative half is already nearly a
-        # line, so it never shows as a line across the inside of the shape.
-        def stem():
-            grown = np.clip(1 - squeeze.get_value() / 0.1, 0, 1)
-            return Line(ax.c2p(0, 0), ax.c2p(0, 0.5 * grown + 1e-6),
-                        stroke_color=color(BLUE_LINE, RED_LINE), stroke_width=tm.stroke(tm.OUTLINE))
-
         pdf_outline = always_redraw(outline)
-        pdf_stem = always_redraw(stem)
         pdf_fill = always_redraw(fill)
         # What's on screen, in words, left of where the spike will be, and its
         # density as an equation, right of it, both on one baseline. Each is
@@ -136,7 +125,7 @@ class RectifiedLaplace(Scene):
         # and ticks always show.
         ax.x_axis.set_z_index(1)
         self.add(ax.x_axis)
-        self.add(pdf_outline, pdf_stem)
+        self.add(pdf_outline)
         self.add(laplace_label, laplace_pdf)
 
         rng = np.random.default_rng(SEED)
@@ -169,15 +158,15 @@ class RectifiedLaplace(Scene):
         for dot in dots:
             dot.clear_updaters()
 
-        # The light outline now runs up the spike to its very top, where it would
-        # peek out past the dark arrow's point. So swap it for the same shape in
-        # two pieces, the right half and the light spike, and fade the light
-        # spike out while the dark one is drawn over it.
+        # The light outline now runs up the spike from 1/2 to its very top, where
+        # it would peek out past the dark arrow's point. So swap it for the same
+        # shape in two pieces, the right half and that light piece of spike, and
+        # fade the light piece out while the dark spike is drawn over it.
         light = {"stroke_color": RED_LINE, "stroke_width": tm.stroke(tm.OUTLINE)}
         right_outline = VMobject(joint_type=LineJointType.ROUND, **light) \
             .set_points_as_corners([ax.c2p(x, laplace(x)) for x in x_right])
-        light_spike = Line(ax.c2p(0, 0), ax.c2p(0, cap), **light)
-        self.remove(pdf_outline, pdf_stem)
+        light_spike = Line(ax.c2p(0, 0.5), ax.c2p(0, cap), **light)
+        self.remove(pdf_outline)
         self.add(right_outline, light_spike)
 
         # with the density in its rectified shape, the samples have done their job.
