@@ -1,0 +1,49 @@
+% K-WM filter loop with latent prediction (kwm_lp), drawn in the order the loss
+% flows: C corrects K-hat_t with O_t into K_t, P predicts K-hat_{t+1} from K_t
+% and a_t, a head H predicts e-hat_{t+1} from it, an encoder E encodes the real
+% O_{t+1} into e_{t+1}, and the loss compares the two. Training-only paths
+% (into the loss) are dashed.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{kwm}
+
+\begin{document}
+\begin{tikzpicture}
+  % Correct
+  \node[tm/state]                             (Kh0) {$\Khat_t$};
+  \node[tm/model,  right=of Kh0]              (C)   {$\Cm$};
+  \node[tm/obs,    below=of C]                (O0)  {$\Ob_t$};
+  \node[tm/state,  right=of C]                (K)   {$\K_t$};
+
+  % Predict
+  \node[tm/model,  right=of K]                (P)   {$\Pm$};
+  \node[tm/action, below=of P]                (a)   {$\act_t$};
+  \node[tm/state,  right=of P]                (Kh1) {$\Khat_{t+1}$};
+
+  % Head, carrying on to the right along the top row
+  \node[tm/model,  right=of Kh1]              (H)   {$\Hm$};
+  \node[tm/state,  right=of H]                (eh)  {$\embhat_{t+1}$};
+
+  % Encode, along the bottom row with the inputs O_t and a_t; e sits under e-hat
+  \node[tm/state]                             (e)   at (eh |- a) {$\emb_{t+1}$};
+  \node[tm/model,  left=of e]                 (E)   {$\Em$};
+  \node[tm/obs,    left=of E]                 (O1)  {$\Ob_{t+1}$};
+
+  % Loss, out to the right, halfway between the rows: e-hat bends down into its
+  % top and e bends up into its bottom
+  \coordinate (mid) at ($(eh.east)!0.5!(eh.east |- e)$);
+  \node[tm/loss,   right=of mid]              (L)   {$\Lemb$};
+
+  \draw[tm/flow] (Kh0) -- (C);
+  \draw[tm/flow] (O0)  -- (C);
+  \draw[tm/flow] (C)   -- (K);
+  \draw[tm/flow] (K)   -- (P);
+  \draw[tm/flow] (a)   -- (P);
+  \draw[tm/flow] (P)   -- (Kh1);
+  \draw[tm/flow] (Kh1) -- (H);
+  \draw[tm/flow] (H)   -- (eh);
+  \draw[tm/flow] (O1)  -- (E);
+  \draw[tm/flow] (E)   -- (e);
+  \draw[tm/aux]  (eh)  -| (L);
+  \draw[tm/aux]  (e)   -| (L);
+\end{tikzpicture}
+\end{document}
