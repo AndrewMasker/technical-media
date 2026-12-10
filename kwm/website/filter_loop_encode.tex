@@ -1,51 +1,49 @@
-% K-WM filter loop with latent prediction (kwm_lp): in the style of
-% filter_loop_decode.tex, but instead of decoding K into an observation, a head H
-% predicts e-hat_{t+1} from P's prediction K-hat_{t+1}, an encoder E encodes the
-% real O_{t+1} into e_{t+1}, and the loss compares the two. Training-only paths
+% K-WM filter loop with latent prediction (kwm_lp), drawn in the order the loss
+% flows: C corrects K-hat_t with O_t into K_t, P predicts K-hat_{t+1} from K_t
+% and a_t, a head H predicts e-hat_{t+1} from it, an encoder E encodes the real
+% O_{t+1} into e_{t+1}, and the loss compares the two. Training-only paths
 % (into the loss) are dashed.
 \documentclass[tikz,border=4pt]{standalone}
 \usepackage{kwm}
 
 \begin{document}
 \begin{tikzpicture}
-  % Predict
-  \node[tm/model]                             (P)  {$\Pm$};
-  \node[tm/state,  left=of P, yshift= 5mm]    (K)  {$\K_t$};
-  \node[tm/action, left=of P, yshift=-5mm]    (a)  {$\act_t$};
-  \node[tm/state,  right=of P]                (Kh) {$\Khat_{t+1}$};
-
   % Correct
-  \node[tm/model,  right=of Kh]               (C)  {$\Cm$};
-  \node[tm/obs,    below=of C]                (O)  {$\Ob_{t+1}$};
-  \node[tm/state,  right=of C]                (K1) {$\K_{t+1}$};
+  \node[tm/state]                             (Kh0) {$\Khat_t$};
+  \node[tm/model,  right=of Kh0]              (C)   {$\Cm$};
+  \node[tm/obs,    below=of C]                (O0)  {$\Ob_t$};
+  \node[tm/state,  right=of C]                (K)   {$\K_t$};
 
-  % Head: e-hat comes out of the bottom of H, below K-hat
-  \node[tm/model]                             (H)  at (Kh |- O) {$\Hm$};
-  % Encode: O goes right into E, under K_{t+1}, and e comes out of its bottom
-  \node[tm/model]                             (E)  at (K1 |- O) {$\Em$};
+  % Predict
+  \node[tm/model,  right=of K]                (P)   {$\Pm$};
+  \node[tm/action, below=of P]                (a)   {$\act_t$};
+  \node[tm/state,  right=of P]                (Kh1) {$\Khat_{t+1}$};
 
-  \node[tm/state,  below=of H]                (eh) {$\embhat_{t+1}$};
-  \node[tm/state,  below=of E]                (e)  {$\emb_{t+1}$};
+  % Head, carrying on to the right along the top row
+  \node[tm/model,  right=of Kh1]              (H)   {$\Hm$};
+  \node[tm/state,  right=of H]                (eh)  {$\embhat_{t+1}$};
 
-  % Latent loss, between e-hat and e
-  \node[tm/loss]                              (L)  at ($(eh)!0.5!(e)$) {$\Lemb$};
+  % Encode, along the bottom row with the inputs O_t and a_t; e sits under e-hat
+  \node[tm/state]                             (e)   at (eh |- a) {$\emb_{t+1}$};
+  \node[tm/model,  left=of e]                 (E)   {$\Em$};
+  \node[tm/obs,    left=of E]                 (O1)  {$\Ob_{t+1}$};
 
-  % K_t and a_t join just before P and a single arrow carries on into it.
-  % The branches stop at (join), past the bend, so neither runs through the head.
-  \coordinate (merge) at ([xshift=-7mm]P.west);
-  \coordinate (join)  at ([xshift=-4mm]P.west);
-  \draw[tm/line] (K) -| (merge) -- (join);
-  \draw[tm/line] (a) -| (merge) -- (join);
-  \draw[tm/flow] (join) -- (P.west);
-  \draw[tm/flow] (P)  -- (Kh);
-  \draw[tm/flow] (Kh) -- (C);
-  \draw[tm/flow] (Kh) -- (H);
-  \draw[tm/flow] (O)  -- (C);
-  \draw[tm/flow] (O)  -- (E);
-  \draw[tm/flow] (C)  -- (K1);
-  \draw[tm/flow] (H)  -- (eh);
-  \draw[tm/flow] (E)  -- (e);
-  \draw[tm/aux]  (eh) -- (L);
-  \draw[tm/aux]  (e)  -- (L);
+  % Loss, out to the right, halfway between the rows: e-hat bends down into its
+  % top and e bends up into its bottom
+  \coordinate (mid) at ($(eh.east)!0.5!(eh.east |- e)$);
+  \node[tm/loss,   right=of mid]              (L)   {$\Lemb$};
+
+  \draw[tm/flow] (Kh0) -- (C);
+  \draw[tm/flow] (O0)  -- (C);
+  \draw[tm/flow] (C)   -- (K);
+  \draw[tm/flow] (K)   -- (P);
+  \draw[tm/flow] (a)   -- (P);
+  \draw[tm/flow] (P)   -- (Kh1);
+  \draw[tm/flow] (Kh1) -- (H);
+  \draw[tm/flow] (H)   -- (eh);
+  \draw[tm/flow] (O1)  -- (E);
+  \draw[tm/flow] (E)   -- (e);
+  \draw[tm/aux]  (eh)  -| (L);
+  \draw[tm/aux]  (e)   -| (L);
 \end{tikzpicture}
 \end{document}
